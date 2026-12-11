@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI tests of the photracs application (testing.md T7). -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>photracs</groupId>
+    <artifactId>photracs-tests-ui</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>photracs-tests-ui-suite</artifactId>
+
+  <properties>
+    <!-- defaults for running mvn test by hand; run.sh overrides them -->
+    <app.url>http://localhost:8282</app.url>
+    <backend.url>http://localhost:8181</backend.url>
+    <artifacts.dir>${maven.multiModuleProjectDirectory}/artifacts/manual</artifacts.dir>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>cyrodracs</groupId>
+      <artifactId>cyrodracs-testkit</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- run.sh passes app.url, backend.url, artifacts.dir -->
+          <systemPropertyVariables>
+            <app.url>${app.url}</app.url>
+            <backend.url>${backend.url}</backend.url>
+            <artifacts.dir>${artifacts.dir}</artifacts.dir>
+          </systemPropertyVariables>
+          <trimStackTrace>true</trimStackTrace>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

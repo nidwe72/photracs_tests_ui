@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+# UI tests of the photracs app: build if needed, start backend + web build
+# on a fresh copy of the snapshot DB, run the tests, stop everything, print
+# a short summary. Spec: cyrodracs_docs/docs/specs/testing.md (T5).
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WORKSPACE="$(cd "$HERE/.." && pwd)"
+BACKEND_REPO="$WORKSPACE/cyrodracs"
+FRONTEND_REPO="$WORKSPACE/cyrodracs_frontend"
+DEV_DB="$WORKSPACE/cyrodracs_db/appConfig.db"
+FLUTTER="${FLUTTER:-$WORKSPACE/../flutter/bin/flutter}"
+[ -x "$FLUTTER" ] || FLUTTER="$(command -v flutter || true)"
+
+BACKEND_PORT=8181
+WEB_PORT=8282
+BACKEND_URL="http://localhost:$BACKEND_PORT"
+APP_URL="http://localhost:$WEB_PORT"
+DART_DEFINES=(--dart-define=E2E=true "--dart-define=BACKEND_URL=$BACKEND_URL")
+
+CACHE="$HERE/.cache"
+SNAPSHOT="$HERE/snapshot/photracs.db"
+SNAPSHOT_INFO="$HERE/snapshot/snapshot.txt"
+RUN_ID="$(date +%Y-%m-%dT%H-%M-%S)"
+RUN_DIR="$HERE/artifacts/$RUN_ID"
+
+usage() {
+  cat <<'EOF'
+Usage: ./run.sh [options] [-- <JUnit filter>]
+
+Runs the photracs UI tests against a fresh copy of snapshot/photracs.db
+and prints a short summary. Builds backend and web app only when their
+code changed since the last run.
+
+Options:
+  --rebuild           build backend and web app even if unchanged
+  --refresh-snapshot  copy the dev DB (cyrodracs_db/appConfig.db) into
+                      snapshot/ and record its origin, then exit
+  --keep-running      leave backend and web app running after the tests
+                      (prints URLs and how to stop them)
+  --help              this text
+  -- <filter>         run only matching tests, e.g. -- AppLoadsTest
+
+Output: one header line (snapshot, commits), PASS/FAIL counts, and for
+each failed test its first message line and its artifacts folder:
+screenshot.png, and trace.zip (step-by-step recording; open with
+`npx playwright show-trace <file>` or drop it on https://trace.playwright.dev,
+which reads it locally in the browser).
+Logs of every run: artifacts/<run>/ (backend.log, web.log, maven.log).
+
+Exit codes: 0 all passed, 1 a test failed, 2 the run itself failed.
+Ports: backend 8181, web app 8282.
+EOF
+}
+
+REBUILD=0; KEEP=0; FILTER=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --rebuild) REBUILD=1 ;;
+    --keep-running) KEEP=1 ;;
+    --refresh-snapshot) MODE=refresh ;;
+    --help|-h) usage; exit 0 ;;
+    --) shift; FILTER="${1:-}"; break ;;
+    *) echo "unknown option: $1 (see --help)"; exit 2 ;;
+  esac
+  shift
+done
+
+fail() { echo "RUN FAILED: $*"; echo "     logs: $RUN_DIR/"; exit 2; }
+
+short_head() { git -C "$1" rev-parse --short HEAD 2>/dev/null || echo "?"; }
+dirty_mark() { [ -n "$(git -C "$1" status --porcelain 2>/dev/null)" ] && echo "+changes" || true; }
+
+# --- snapshot refresh (testing.md T6) -------------------------------------
+if [ "${MODE:-}" = refresh ]; then
+  [ -f "$DEV_DB" ] || { echo "dev DB not found: $DEV_DB"; exit 2; }
+  mkdir -p "$HERE/snapshot"
+  cp "$DEV_DB" "$SNAPSHOT"
+  {
+    echo "date=$(date +%Y-%m-%d)"
+    echo "source=cyrodracs_db/appConfig.db"
+    echo "sha256=$(sha256sum "$SNAPSHOT" | cut -c1-12)"
+    echo "backend=$(short_head "$BACKEND_REPO")$(dirty_mark "$BACKEND_REPO")"
+    echo "frontend=$(short_head "$FRONTEND_REPO")$(dirty_mark "$FRONTEND_REPO")"
+  } > "$SNAPSHOT_INFO"
+  echo "snapshot refreshed: $(tr '\n' ' ' < "$SNAPSHOT_INFO")"
+  echo "commit snapshot/ with a message saying why"
+  exit 0
+fi
+
+mkdir -p "$RUN_DIR" "$CACHE"
+[ -f "$SNAPSHOT" ] || fail "no snapshot/photracs.db (run ./run.sh --refresh-snapshot)"
+[ -n "$FLUTTER" ] || fail "flutter not found (set FLUTTER=/path/to/flutter)"
+
+# --- ports ----------------------------------------------------------------
+port_busy() { (echo > "/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+for p in $BACKEND_PORT $WEB_PORT; do
+  port_busy "$p" && fail "port $p is in use (an earlier --keep-running run?)"
+done
+
+# --- builds, only when the code changed -----------------------------------
+# Key: HEAD + uncommitted diff + untracked files + extra (e.g. dart-defines).
+code_key() {
+  local repo="$1" extra="$2"
+  {
+    git -C "$repo" rev-parse HEAD
+    git -C "$repo" diff HEAD
+    git -C "$repo" ls-files --others --exclude-standard -z | (cd "$repo" && xargs -0 -r sha256sum)
+    echo "$extra"
+  } | sha256sum | cut -c1-16
+}
+
+BACKEND_JAR="$CACHE/backend.jar"
+key="$(code_key "$BACKEND_REPO" "")"
+if [ $REBUILD = 1 ] || [ ! -f "$BACKEND_JAR" ] || [ "$(cat "$CACHE/backend.key" 2>/dev/null)" != "$key" ]; then
+  echo "building backend ..."
+  (cd "$BACKEND_REPO" && ./mvnw -q package -DskipTests) > "$RUN_DIR/backend-build.log" 2>&1 \
+    || fail "backend build (see backend-build.log)"
+  jar="$(ls "$BACKEND_REPO"/target/*.jar 2>/dev/null | grep -v plain | head -1)"
+  [ -n "$jar" ] || fail "backend build produced no jar"
+  cp "$jar" "$BACKEND_JAR" && echo "$key" > "$CACHE/backend.key"
+fi
+
+WEB_DIR="$CACHE/web"
+key="$(code_key "$FRONTEND_REPO" "${DART_DEFINES[*]}")"
+if [ $REBUILD = 1 ] || [ ! -f "$WEB_DIR/index.html" ] || [ "$(cat "$CACHE/web.key" 2>/dev/null)" != "$key" ]; then
+  echo "building web app ..."
+  (cd "$FRONTEND_REPO" && "$FLUTTER" build web --release "${DART_DEFINES[@]}" --output "$WEB_DIR") \
+    > "$RUN_DIR/web-build.log" 2>&1 || fail "web build (see web-build.log)"
+  echo "$key" > "$CACHE/web.key"
+fi
+
+# --- fresh DB copy + start --------------------------------------------------
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/photracs-ui.XXXXXX")"
+cp "$SNAPSHOT" "$TMP/photracs.db"
+BACKEND_PID=""; WEB_PID=""
+
+cleanup() {
+  [ $KEEP = 1 ] && return
+  [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null
+  [ -n "$WEB_PID" ] && kill "$WEB_PID" 2>/dev/null
+  wait 2>/dev/null
+  rm -rf "$TMP"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+# The bootstrap DB does not exist yet: the backend creates it pointing at
+# app.default-db.url (BootstrapDataSourceConfig).
+java -jar "$BACKEND_JAR" --server.port=$BACKEND_PORT \
+  "--app.bootstrap.path=$TMP/bootstrap.db" \
+  "--app.default-db.url=jdbc:sqlite:$TMP/photracs.db" \
+  > "$RUN_DIR/backend.log" 2>&1 &
+BACKEND_PID=$!
+python3 -m http.server $WEB_PORT --bind 127.0.0.1 --directory "$WEB_DIR" > "$RUN_DIR/web.log" 2>&1 &
+WEB_PID=$!
+
+ready=0
+for _ in $(seq 1 60); do
+  code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+          -d '{"query":"{__typename}"}' "$BACKEND_URL/graphql" || true)"
+  [ "$code" = 200 ] && { ready=1; break; }
+  kill -0 "$BACKEND_PID" 2>/dev/null || break
+  sleep 1
+done
+[ $ready = 1 ] || fail "backend did not answer on $BACKEND_URL/graphql (see backend.log)"
+
+# Catch "silently created an empty DB": the bootstrap must point at our copy.
+url="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("select jdbc_url from APP_CONFIG_DATABASE where active=1").fetchone()[0])' "$TMP/bootstrap.db" 2>/dev/null)"
+[ "$url" = "jdbc:sqlite:$TMP/photracs.db" ] || fail "backend uses DB '$url', expected the temp copy"
+
+# --- tests ------------------------------------------------------------------
+rm -rf "$HERE/suite/target/surefire-reports"
+START=$(date +%s)
+MVN_ARGS=(-B test "-Dapp.url=$APP_URL" "-Dbackend.url=$BACKEND_URL" "-Dartifacts.dir=$RUN_DIR")
+[ -n "$FILTER" ] && MVN_ARGS+=("-Dtest=$FILTER" -Dsurefire.failIfNoSpecifiedTests=false)
+(cd "$HERE" && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 mvn "${MVN_ARGS[@]}") > "$RUN_DIR/maven.log" 2>&1
+MVN_RC=$?
+SECS=$(( $(date +%s) - START ))
+
+# --- summary from the surefire reports -------------------------------------
+snap="$(sed -n 's/^date=//p' "$SNAPSHOT_INFO" 2>/dev/null) ($(sed -n 's/^sha256=//p' "$SNAPSHOT_INFO" 2>/dev/null))"
+echo "UI tests  snapshot $snap  backend $(short_head "$BACKEND_REPO")$(dirty_mark "$BACKEND_REPO")  frontend $(short_head "$FRONTEND_REPO")$(dirty_mark "$FRONTEND_REPO")"
+python3 - "$HERE/suite/target/surefire-reports" "$RUN_DIR" "$SECS" <<'PY'
+import glob, os, sys, xml.etree.ElementTree as ET
+reports, run_dir, secs = sys.argv[1], sys.argv[2], sys.argv[3]
+passed = failed = skipped = 0
+fails = []
+for f in sorted(glob.glob(os.path.join(reports, "TEST-*.xml"))):
+    for tc in ET.parse(f).getroot().iter("testcase"):
+        cls = tc.get("classname", "").rsplit(".", 1)[-1]
+        name = f"{cls}.{tc.get('name').split('(')[0]}"
+        bad = tc.find("failure") if tc.find("failure") is not None else tc.find("error")
+        if bad is not None:
+            failed += 1
+            lines = (bad.get("message") or bad.text or "").strip().splitlines()
+            msg = lines[0][:160] if lines else ""
+            # Playwright assertions: add the locator from the call log
+            loc = next((l.strip(" -") for l in lines if l.strip().startswith("- Assert")), "")
+            if loc:
+                msg += "  [" + loc.replace("Assert ", "", 1)[:140] + "]"
+            fails.append((name, msg))
+        elif tc.find("skipped") is not None:
+            skipped += 1
+        else:
+            passed += 1
+print(f"PASS {passed}  FAIL {failed}  SKIP {skipped}   {secs} s")
+for name, msg in fails:
+    print(f"FAIL {name}")
+    if msg: print(f"     {msg}")
+    d = os.path.join(run_dir, name)
+    if os.path.isdir(d): print(f"     artifacts: {os.path.relpath(d, os.path.dirname(os.path.dirname(run_dir)))}/")
+sys.exit(1 if failed else (0 if passed else 3))
+PY
+SUM_RC=$?
+
+if [ $KEEP = 1 ]; then
+  echo "still running: app $APP_URL  backend $BACKEND_URL  (stop: kill $BACKEND_PID $WEB_PID; DB copy in $TMP)"
+fi
+case $SUM_RC in
+  0) exit 0 ;;
+  1) exit 1 ;;
+  *) [ $MVN_RC = 0 ] && { echo "RUN FAILED: no tests ran"; exit 2; }
+     fail "maven failed before tests ran (see maven.log)" ;;
+esac

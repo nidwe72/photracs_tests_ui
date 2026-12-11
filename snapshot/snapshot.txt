@@ -1,0 +1,5 @@
+date=2026-12-11
+source=cyrodracs_db/appConfig.db
+sha256=6fe13b37e699
+backend=adca997
+frontend=9be4635+changes
