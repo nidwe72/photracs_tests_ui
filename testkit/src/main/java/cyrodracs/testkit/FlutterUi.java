@@ -4,6 +4,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -30,22 +31,141 @@ public final class FlutterUi {
      */
     public static void doubleTap(Page page, Locator target) {
         Locator.ClickOptions force = new Locator.ClickOptions().setForce(true);
+        showClick(page, target);
         target.click(force);
         page.waitForTimeout(100);
         target.click(force);
+        watchPause(page);
+    }
+
+    /** In a headed run: pause so a person can follow (see UiTestConfig.watchDelayMs). */
+    public static void watchPause(Page page) {
+        int ms = UiTestConfig.watchDelayMs();
+        if (ms > 0) page.waitForTimeout(ms);
+    }
+
+    /** In a headed run: a red dot where the next click lands (Playwright moves no real cursor). */
+    public static void showClick(Page page, Locator target) {
+        if (UiTestConfig.watchDelayMs() <= 0) return;
+        try {
+            var box = target.boundingBox();
+            if (box == null) return;
+            page.evaluate("([x, y]) => { const d = document.createElement('div');"
+                    + "d.style.cssText = `position:fixed;left:${x-9}px;top:${y-9}px;width:18px;height:18px;"
+                    + "border-radius:50%;background:rgba(220,0,0,.6);z-index:2147483647;pointer-events:none`;"
+                    + "document.body.appendChild(d); setTimeout(() => d.remove(), 1200); }",
+                    java.util.List.of(box.x + box.width / 2, box.y + box.height / 2));
+        } catch (RuntimeException ignored) {
+            // only a visual aid
+        }
     }
 
     /**
      * Runs {@code action} and waits for the GraphQL response of the named
-     * operation (e.g. {@code ViewData}, the query of an entity list).
+     * query or mutation (e.g. {@code ViewData}, the query of an entity list;
+     * {@code SaveFormData}, the mutation that saves a form).
      */
     public static void waitForGraphQl(Page page, String operationName, Runnable action) {
-        String marker = "query " + operationName;
+        String query = "query " + operationName;
+        String mutation = "mutation " + operationName;
         page.waitForResponse(
-                r -> r.url().endsWith("/graphql")
-                        && r.request().postData() != null
-                        && r.request().postData().contains(marker),
+                r -> {
+                    if (!r.url().endsWith("/graphql")) return false;
+                    String body = r.request().postData();
+                    return body != null && (body.contains(query) || body.contains(mutation));
+                },
                 action);
+        watchPause(page);
+    }
+
+    /**
+     * Visible text of an element: its text content, or else its aria-label.
+     * Grid cells carry their text twice (cell + tooltip); the first line is
+     * returned.
+     */
+    public static String text(Locator element) {
+        String t = element.textContent();
+        if (t == null || t.isBlank()) {
+            t = element.getAttribute("aria-label");
+        }
+        if (t == null) return "";
+        return t.strip().lines().findFirst().orElse("").strip();
+    }
+
+    /**
+     * Clicks an element. Forced, because Flutter marks semantics nodes
+     * without a tap handler with {@code pointer-events: none} although the
+     * widget underneath reacts (testing.md T4.3).
+     */
+    public static void click(Locator element) {
+        showClick(element.page(), element);
+        element.click(new Locator.ClickOptions().setForce(true));
+        watchPause(element.page());
+    }
+
+    /**
+     * Types into a text input inside {@code element} (e.g. a column filter)
+     * and waits for the GraphQL operation the change triggers.
+     */
+    public static void typeInto(Page page, Locator element, String text, String operation) {
+        focusInput(page, element);
+        waitForGraphQl(page, operation, () -> replaceText(page, text));
+    }
+
+    /** Clicks the text input inside {@code element} so Flutter starts editing it. */
+    public static void focusInput(Page page, Locator element) {
+        Locator input = element.locator("input, textarea").first();
+        input.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        click(input);
+        page.waitForTimeout(100);
+    }
+
+    /**
+     * Replaces the text of the focused Flutter text field by typing, like a
+     * user: select all, then type (or delete). {@code fill()} on the
+     * semantics input is not reliable: after a screen change Flutter
+     * receives keystrokes through another editing element (testing.md T4.3).
+     */
+    public static void replaceText(Page page, String text) {
+        page.keyboard().press("ControlOrMeta+A");
+        if (text.isEmpty()) {
+            page.keyboard().press("Backspace");
+        } else {
+            page.keyboard().type(text);
+        }
+    }
+
+    /**
+     * Text anywhere on the page: as text content or inside an aria-label,
+     * where Flutter puts texts it merges into a parent node (testing.md T4.2).
+     */
+    public static Locator textOnPage(Page page, String text) {
+        return page.getByText(text)
+                .or(page.locator("flt-semantics[aria-label*=\"" + text.replace("\"", "\\\"") + "\"]"))
+                .first();
+    }
+
+    /**
+     * The middle parts of all test IDs on the page that start with
+     * {@code prefix} and end with {@code suffix}, in page order, without
+     * duplicates. E.g. prefix "grid.cameras.row.", suffix ".name" gives the
+     * primary keys of the rendered rows.
+     */
+    @SuppressWarnings("unchecked")
+    public static List<String> idsMatching(Page page, String prefix, String suffix) {
+        Object ids = page.evaluate("([p, s]) => [...new Set(Array.from(document.querySelectorAll('[flt-semantics-identifier]'))"
+                + ".map(e => e.getAttribute('flt-semantics-identifier'))"
+                + ".filter(i => i.startsWith(p) && i.endsWith(s))"
+                + ".map(i => i.slice(p.length, i.length - s.length)))]",
+                List.of(prefix, suffix));
+        return (List<String>) ids;
+    }
+
+    /** All test IDs currently in the page (for diagnostics). */
+    @SuppressWarnings("unchecked")
+    public static List<String> allIds(Page page) {
+        return (List<String>) page.evaluate("() => Array.from(document.querySelectorAll('[flt-semantics-identifier]'))"
+                + ".map(e => e.getAttribute('flt-semantics-identifier'))");
     }
 
     /**
@@ -66,6 +186,18 @@ public final class FlutterUi {
      */
     public static String jsRegexQuote(String s) {
         return s.replaceAll("[.*+?^${}()|\\[\\]\\\\/-]", "\\\\$0");
+    }
+
+    /**
+     * Runs {@code action} and waits for a GraphQL request whose body
+     * contains {@code fragment} (for unnamed operations, e.g. "appConfig {").
+     */
+    public static void waitForGraphQlContaining(Page page, String fragment, Runnable action) {
+        page.waitForResponse(
+                r -> r.url().endsWith("/graphql")
+                        && r.request().postData() != null
+                        && r.request().postData().contains(fragment),
+                action);
     }
 
     /**

@@ -1,0 +1,109 @@
+package cyrodracs.testkit;
+
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.WaitForSelectorState;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** An entity list (ViewNode of type ENTITY_LIST): grid, filters, paging, row actions. */
+public final class EntityList {
+    private static final Locator.WaitForOptions ATTACHED =
+            new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED);
+
+    private final Page page;
+    private final String view;
+
+    private EntityList(Page page, String view) {
+        this.page = page;
+        this.view = view;
+    }
+
+    /** Opens the list from the navigation tree and waits for its data. */
+    public static EntityList open(Page page, String view) {
+        Locator node = page.getByTestId(TestIds.menu(view));
+        node.waitFor(ATTACHED);
+        FlutterUi.waitForGraphQl(page, "ViewData", () -> FlutterUi.doubleTap(page, node));
+        EntityList list = new EntityList(page, view);
+        list.grid().waitFor(ATTACHED);
+        return list;
+    }
+
+    /** The list that is currently shown, e.g. after returning from a form. */
+    public static EntityList current(Page page, String view) {
+        EntityList list = new EntityList(page, view);
+        list.grid().waitFor(ATTACHED);
+        return list;
+    }
+
+    public Locator grid() { return page.getByTestId(TestIds.grid(view)); }
+
+    /** The number in "(N total)". */
+    public int total() {
+        String text = FlutterUi.text(page.getByTestId(TestIds.total(view)));
+        Matcher m = Pattern.compile("(\\d+)").matcher(text);
+        if (!m.find()) throw new AssertionError("no number in total text '" + text + "'");
+        return Integer.parseInt(m.group(1));
+    }
+
+    public Locator cell(Object pk, String column) {
+        return page.getByTestId(TestIds.cell(view, pk, column));
+    }
+
+    public String cellText(Object pk, String column) {
+        Locator c = cell(pk, column);
+        c.waitFor(ATTACHED);
+        return FlutterUi.text(c);
+    }
+
+    /** Primary keys of the rendered rows, top to bottom (from the cells of {@code column}). */
+    public List<String> rowIds(String column) {
+        return FlutterUi.idsMatching(page, "grid." + view + ".row.", "." + column);
+    }
+
+    /** Types into a column filter and waits for the filtered data. Empty text clears it. */
+    public void filter(String column, String text) {
+        FlutterUi.typeInto(page, page.getByTestId(TestIds.filter(view, column)), text, "ViewData");
+    }
+
+    /** Clicks the column label (cycles none → ascending → descending) and waits for the data. */
+    public void toggleSort(String column) {
+        Locator label = page.getByTestId(TestIds.sort(view, column));
+        FlutterUi.waitForGraphQl(page, "ViewData", () -> FlutterUi.click(label));
+    }
+
+    public void clearFilters() {
+        clickButton("clearFilters", "ViewData");
+    }
+
+    public void nextPage() { clickButton("page.next", "ViewData"); }
+    public void previousPage() { clickButton("page.prev", "ViewData"); }
+
+    /** Opens the record in its form (edit icon) and waits for its data. */
+    public EntityForm edit(Object pk, String formCode) {
+        Locator edit = page.getByTestId(TestIds.rowAction(view, pk, "edit"));
+        FlutterUi.waitForGraphQl(page, "LoadFormData", () -> FlutterUi.click(edit));
+        return EntityForm.current(page, formCode);
+    }
+
+    /** Opens an empty form for a new record. */
+    public EntityForm add(String formCode) {
+        FlutterUi.click(page.getByTestId(TestIds.gridButton(view, "add")));
+        return EntityForm.current(page, formCode);
+    }
+
+    /** Deletes a record (delete icon + confirm) and waits until the list is reloaded. */
+    public void delete(Object pk) {
+        FlutterUi.click(page.getByTestId(TestIds.rowAction(view, pk, "delete")));
+        Locator confirm = page.getByTestId(TestIds.DIALOG_CONFIRM);
+        FlutterUi.waitForGraphQl(page, "ViewData",
+                () -> FlutterUi.waitForGraphQl(page, "DeleteViewEntity", () -> FlutterUi.click(confirm)));
+    }
+
+    private void clickButton(String button, String operation) {
+        Locator b = page.getByTestId(TestIds.gridButton(view, button));
+        FlutterUi.waitForGraphQl(page, operation, () -> FlutterUi.click(b));
+    }
+}

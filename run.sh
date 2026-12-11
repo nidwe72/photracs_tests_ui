@@ -36,6 +36,8 @@ Options:
   --rebuild           build backend and web app even if unchanged
   --refresh-snapshot  copy the dev DB (cyrodracs_db/appConfig.db) into
                       snapshot/ and record its origin, then exit
+  --headed            show the browser and pause 500 ms after every step and mark clicks,
+                      to watch the tests (needs a display)
   --keep-running      leave backend and web app running after the tests
                       (prints URLs and how to stop them)
   --help              this text
@@ -53,11 +55,12 @@ Ports: backend 8181, web app 8282.
 EOF
 }
 
-REBUILD=0; KEEP=0; FILTER=""
+REBUILD=0; KEEP=0; HEADED=0; FILTER=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --rebuild) REBUILD=1 ;;
     --keep-running) KEEP=1 ;;
+    --headed) HEADED=1 ;;
     --refresh-snapshot) MODE=refresh ;;
     --help|-h) usage; exit 0 ;;
     --) shift; FILTER="${1:-}"; break ;;
@@ -173,6 +176,7 @@ url="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execut
 rm -rf "$HERE/suite/target/surefire-reports"
 START=$(date +%s)
 MVN_ARGS=(-B test "-Dapp.url=$APP_URL" "-Dbackend.url=$BACKEND_URL" "-Dartifacts.dir=$RUN_DIR")
+[ $HEADED = 1 ] && MVN_ARGS+=(-Dui.headed=true -Dui.slowmo=500)
 [ -n "$FILTER" ] && MVN_ARGS+=("-Dtest=$FILTER" -Dsurefire.failIfNoSpecifiedTests=false)
 (cd "$HERE" && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 mvn "${MVN_ARGS[@]}") > "$RUN_DIR/maven.log" 2>&1
 MVN_RC=$?
@@ -189,12 +193,15 @@ fails = []
 for f in sorted(glob.glob(os.path.join(reports, "TEST-*.xml"))):
     for tc in ET.parse(f).getroot().iter("testcase"):
         cls = tc.get("classname", "").rsplit(".", 1)[-1]
-        name = f"{cls}.{tc.get('name').split('(')[0]}"
+        meth = (tc.get('name') or '').split('(')[0]
+        name = f"{cls}.{meth}" if meth else f"{cls} (setup)"
         bad = tc.find("failure") if tc.find("failure") is not None else tc.find("error")
         if bad is not None:
             failed += 1
             lines = (bad.get("message") or bad.text or "").strip().splitlines()
-            msg = lines[0][:160] if lines else ""
+            # Playwright errors start with "Error {" / "message='...'"
+            m = next((l.split("message='", 1)[1] for l in lines if "message='" in l), None)
+            msg = (m if m is not None else (lines[0] if lines else ""))[:160]
             # Playwright assertions: add the locator from the call log
             loc = next((l.strip(" -") for l in lines if l.strip().startswith("- Assert")), "")
             if loc:

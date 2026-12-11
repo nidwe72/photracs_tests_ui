@@ -21,6 +21,15 @@ public final class UiTestConfig {
         return Path.of(System.getProperty("artifacts.dir", "artifacts/manual"));
     }
 
+    /**
+     * Pause after each helper step, in ms, so a person can follow a headed
+     * run ({@code run.sh --headed}). Not Playwright's slowMo: that also
+     * delays the second click of a double tap beyond Flutter's limit.
+     */
+    public static int watchDelayMs() {
+        return Integer.parseInt(System.getProperty("ui.slowmo", "0"));
+    }
+
     /** Default timeout for Playwright actions and waits, in ms. */
     public static double timeoutMs() {
         return Double.parseDouble(System.getProperty("ui.timeout.ms", "15000"));

@@ -16,6 +16,8 @@
     <app.url>http://localhost:8282</app.url>
     <backend.url>http://localhost:8181</backend.url>
     <artifacts.dir>${maven.multiModuleProjectDirectory}/artifacts/manual</artifacts.dir>
+    <ui.headed>false</ui.headed>
+    <ui.slowmo>0</ui.slowmo>
   </properties>
 
   <dependencies>
@@ -37,6 +39,8 @@
             <app.url>${app.url}</app.url>
             <backend.url>${backend.url}</backend.url>
             <artifacts.dir>${artifacts.dir}</artifacts.dir>
+            <ui.headed>${ui.headed}</ui.headed>
+            <ui.slowmo>${ui.slowmo}</ui.slowmo>
           </systemPropertyVariables>
           <trimStackTrace>true</trimStackTrace>
         </configuration>

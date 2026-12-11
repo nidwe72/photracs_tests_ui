@@ -1,0 +1,62 @@
+package cyrodracs.testkit;
+
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.WaitForSelectorState;
+
+/** A form field, found by its test ID {@code field.<form>.<element>}. */
+public final class Field {
+    private final Page page;
+    private final Locator root;
+
+    Field(Page page, Locator root) {
+        this.page = page;
+        this.root = root;
+    }
+
+    public Locator locator() { return root; }
+
+    private Locator input() { return root.locator("input, textarea").first(); }
+
+    private boolean hasInput() {
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        return root.locator("input, textarea").count() > 0;
+    }
+
+    /**
+     * The value shown. Text fields: the input's value, which Flutter fills
+     * only while the field has focus (testing.md T4.3), so the field is
+     * focused first. Selects show "label + value" as two lines; the value
+     * line is returned.
+     */
+    public String value() {
+        if (hasInput()) {
+            input().focus();
+            page.waitForTimeout(100); // Flutter syncs the value on focus
+            return input().inputValue();
+        }
+        String t = root.textContent();
+        if (t == null) return "";
+        java.util.List<String> lines = t.strip().lines().map(String::strip)
+                .filter(l -> !l.isEmpty()).toList();
+        return lines.isEmpty() ? "" : lines.get(lines.size() - 1);
+    }
+
+    /** Replaces the text of a text field. */
+    public void fill(String text) {
+        if (!hasInput()) throw new AssertionError("field has no text input: " + root);
+        FlutterUi.focusInput(page, root);
+        FlutterUi.replaceText(page, text);
+    }
+
+    /** Opens a select field and picks the option with this exact text. */
+    public void choose(String optionText) {
+        FlutterUi.click(root);
+        Locator option = page.getByRole(com.microsoft.playwright.options.AriaRole.MENUITEM,
+                        new Page.GetByRoleOptions().setName(optionText).setExact(true))
+                .or(page.getByText(optionText, new Page.GetByTextOptions().setExact(true)))
+                .last();
+        option.waitFor();
+        FlutterUi.click(option);
+    }
+}

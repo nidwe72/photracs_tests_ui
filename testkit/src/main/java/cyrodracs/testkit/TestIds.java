@@ -1,0 +1,41 @@
+package cyrodracs.testkit;
+
+/**
+ * Builds the test IDs of the scheme in testing.md T4.2. The frontend sets
+ * them with {@code testId()} (lib/widgets/test_id.dart); both sides must
+ * change together.
+ */
+public final class TestIds {
+    private TestIds() {}
+
+    public static String menu(String view) { return "menu." + view; }
+    public static String path(int depth) { return "path." + depth; }
+
+    /** Grid of an entity list ({@code view}) or of a GRID element ({@code form.element}). */
+    public static String grid(String scope) { return "grid." + scope; }
+    public static String total(String view) { return "grid." + view + ".total"; }
+    public static String cell(String gridScope, Object pk, String column) {
+        return "grid." + gridScope + ".row." + pk + "." + column;
+    }
+    public static String rowAction(String gridScope, Object pk, String action) {
+        return "grid." + gridScope + ".row." + pk + "." + action;
+    }
+    /** Grid buttons: add, clearFilters, reload, page.first/prev/next/last. */
+    public static String gridButton(String gridScope, String button) {
+        return "grid." + gridScope + "." + button;
+    }
+    /** The clickable column label that cycles the sort order. */
+    public static String sort(String gridScope, String column) {
+        return "sort." + gridScope + "." + column;
+    }
+    public static String filter(String gridScope, String column) {
+        return "filter." + gridScope + "." + column;
+    }
+
+    public static String form(String form) { return "form." + form; }
+    public static String formSave(String form) { return "form." + form + ".save"; }
+    public static String field(String form, String element) { return "field." + form + "." + element; }
+
+    public static final String DIALOG_CONFIRM = "dialog.confirm";
+    public static final String DIALOG_CANCEL = "dialog.cancel";
+}

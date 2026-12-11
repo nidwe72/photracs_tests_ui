@@ -1,10 +1,13 @@
 package photracs.tests.ui;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.microsoft.playwright.Page;
+import cyrodracs.testkit.EntityList;
 import cyrodracs.testkit.FlutterUi;
 import cyrodracs.testkit.GraphQl;
+import cyrodracs.testkit.TestIds;
 import cyrodracs.testkit.UiTest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
@@ -14,12 +17,13 @@ import org.junit.jupiter.api.TestInstance;
 import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Smoke flow 1 (testing.md T7): the app loads, the menu shows the view
- * nodes, and the producer list shows the data of the right database
- * (canary). Uses text locators; test IDs come with T9.6.
+ * Smoke flow 1 (testing.md T7): the app loads, the menu shows every view
+ * node of the configuration, and the producer list shows the data of the
+ * right database (canary).
  */
 @UiTest
 @Order(1)
@@ -33,28 +37,30 @@ class AppLoadsTest {
 
     @Test
     @Order(1)
-    void menuShowsViewNodes(Page page) {
-        for (String label : new String[] {"CameraProducers", "Cameras", "Camera Lens Mounts"}) {
-            assertThat(page.getByText(label, new Page.GetByTextOptions().setExact(true)).first())
-                    .isVisible();
+    void menuShowsEveryViewNode(Page page) {
+        JsonArray views = GraphQl.query("{ appConfig { viewTree { code } } }", Map.of())
+                .getAsJsonObject("appConfig").getAsJsonArray("viewTree");
+        assertTrue(views.size() > 0, "no view nodes in the configuration");
+        for (JsonElement v : views) {
+            String code = v.getAsJsonObject().get("code").getAsString();
+            assertThat(page.getByTestId(TestIds.menu(code))).isAttached();
         }
     }
 
     @Test
     @Order(2)
     void producerListShowsDatabaseContent(Page page) {
-        // Expected value from the backend: first page of the list, as the app requests it.
         JsonObject viewData = GraphQl.query("""
                 query ($code: String!) {
                   viewData(viewNodeCode: $code, page: 0, size: 10) { items totalCount }
                 }""", Map.of("code", "cameraProducers")).getAsJsonObject("viewData");
         assertTrue(viewData.get("totalCount").getAsInt() > 0,
                 "canary: no producers in the database, wrong DB?");
-        JsonArray items = viewData.getAsJsonArray("items");
-        String firstName = items.get(0).getAsJsonObject().get("name").getAsString();
+        JsonObject first = viewData.getAsJsonArray("items").get(0).getAsJsonObject();
 
-        FlutterUi.openListByLabel(page, "CameraProducers");
+        EntityList producers = EntityList.open(page, "cameraProducers");
 
-        assertThat(FlutterUi.gridCellByText(page, firstName)).isAttached();
+        assertEquals(first.get("name").getAsString(),
+                producers.cellText(first.get("id").getAsInt(), "name"));
     }
 }
