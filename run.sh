@@ -21,6 +21,7 @@ DART_DEFINES=(--dart-define=E2E=true "--dart-define=BACKEND_URL=$BACKEND_URL")
 CACHE="$HERE/.cache"
 SNAPSHOT="$HERE/snapshot/photracs.db"
 SNAPSHOT_INFO="$HERE/snapshot/snapshot.txt"
+TEST_CONFIG="$HERE/snapshot/test-config.sql"
 RUN_ID="$(date +%Y-%m-%dT%H-%M-%S)"
 RUN_DIR="$HERE/artifacts/$RUN_ID"
 
@@ -136,6 +137,13 @@ fi
 # --- fresh DB copy + start --------------------------------------------------
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/photracs-ui.XXXXXX")"
 cp "$SNAPSHOT" "$TMP/photracs.db"
+# test configuration (testing.md T6): only in this copy, never in the dev DB
+[ -f "$TEST_CONFIG" ] || fail "no snapshot/test-config.sql"
+check="$(sqlite3 -bail -separator ' ' "$TMP/photracs.db" < "$TEST_CONFIG" 2>&1)" \
+  || fail "test-config.sql failed: $check"
+read -r want got <<< "$(echo "$check" | sed -n 's/^test-config rows //p')"
+[ -n "${want:-}" ] && [ "$want" = "${got:-}" ] \
+  || fail "test-config.sql: expected ${want:-?} rows, inserted ${got:-?} (unknown type code?)"
 BACKEND_PID=""; WEB_PID=""
 
 cleanup() {

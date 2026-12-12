@@ -30,4 +30,19 @@ class AdminViewTest {
         assertThat(FlutterUi.textOnPage(page, "Config Tree")).isAttached();
         assertThat(FlutterUi.textOnPage(page, root)).isAttached();
     }
+
+    /** The Config issues tab lists the stored configuration's problems. */
+    @Test
+    void configIssuesAreListed(Page page) {
+        int expected = GraphQl.query("{ configIssues { code } }", Map.of())
+                .getAsJsonArray("configIssues").size();
+        FlutterUi.open(page);
+        page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Admin")).click();
+        FlutterUi.waitForGraphQl(page, "ConfigIssues",
+                () -> page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName("Config issues")).click());
+        assertThat(FlutterUi.textOnPage(page, "Config issues (" + expected + ")")).isAttached();
+        if (expected > 0) {
+            assertThat(page.getByTestId(cyrodracs.testkit.TestIds.configIssue(0))).isAttached();
+        }
+    }
 }

@@ -1,10 +1,12 @@
 package photracs.tests.ui;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import cyrodracs.testkit.EntityForm;
 import cyrodracs.testkit.EntityList;
 import cyrodracs.testkit.FlutterUi;
 import cyrodracs.testkit.FormGrid;
+import cyrodracs.testkit.TestIds;
 import cyrodracs.testkit.UiTest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
@@ -57,5 +59,31 @@ class FormsTest {
                 "row 5: " + mounts.cellText(5, "cameraLensMount"));
         assertEquals(List.of("2", "5"), mounts.rowIds("cameraLensMount").stream().sorted().toList());
         form.back(0);
+    }
+
+    /**
+     * Test form e2eFields (snapshot/test-config.sql): the dotted field
+     * producer.foundationYear is shown read-only and follows the producer
+     * select at once; changing the producer is an unsaved change.
+     * Facts: camera 214's producer Nikon was founded 1917-07, Pentax 1919-11.
+     */
+    @Test
+    @Order(3)
+    void dottedFieldIsReadOnlyAndFollowsTheSelect(Page page) {
+        EntityList list = EntityList.open(page, "e2eFieldsList");
+        list.filter("name", "Nikon F2S");
+        EntityForm form = list.edit(214, "e2eFields");
+        assertEquals("1917-07", form.field("e2eProducerFounded").value());
+        assertEquals(1, page.getByTestId(TestIds.field("e2eFields", "e2eProducerFounded") + ".locked").count(),
+                "lock icon on the dotted field");
+
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> form.field("e2eProducer").choose("Pentax (1919-11-Now)"));
+        assertEquals("1919-11", form.field("e2eProducerFounded").value());
+
+        form.back(0);
+        Locator discard = page.getByTestId(TestIds.DIALOG_CONFIRM);
+        discard.waitFor();
+        FlutterUi.click(discard);
+        EntityList.current(page, "e2eFieldsList");
     }
 }

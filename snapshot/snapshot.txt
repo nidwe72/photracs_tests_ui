@@ -1,5 +1,6 @@
 date=2026-12-11
 source=cyrodracs_db/appConfig.db
-sha256=6fe13b37e699
+sha256=96b75abfabd5
 backend=adca997
 frontend=9be4635+changes
+cleanup=2026-12-12 row 319 (duplicate col_segment restrictByVisibleRows) deleted, bug-fix plan B3

@@ -36,6 +36,21 @@ public final class TestIds {
     public static String formSave(String form) { return "form." + form + ".save"; }
     public static String field(String form, String element) { return "field." + form + "." + element; }
 
+    /** Admin tab, "Config issues": one entry, the "no issues" text, the reload button. */
+    public static String configIssue(int index) { return "configIssues.item." + index; }
+    public static final String CONFIG_ISSUES_NONE = "configIssues.none";
+    public static final String CONFIG_ISSUES_RELOAD = "configIssues.reload";
+
+    /** Notice above open forms after a configuration change, and its "Reload form" button. */
+    public static final String NOTICE_CONFIG_CHANGED = "notice.configChanged";
+    public static final String NOTICE_CONFIG_CHANGED_RELOAD = "notice.configChanged.reload";
+
+    /** Message after a failed delete of a grid row. */
+    public static final String GRID_DELETE_ERROR = "grid.deleteError";
+
+    /** A form field whose data binding names no attribute. */
+    public static String brokenBinding(String form, String element) { return field(form, element) + ".brokenBinding"; }
+
     public static final String DIALOG_CONFIRM = "dialog.confirm";
     public static final String DIALOG_CANCEL = "dialog.cancel";
 }

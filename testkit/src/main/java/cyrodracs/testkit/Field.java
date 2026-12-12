@@ -27,9 +27,19 @@ public final class Field {
      * The value shown. Text fields: the input's value, which Flutter fills
      * only while the field has focus (testing.md T4.3), so the field is
      * focused first. Selects show "label + value" as two lines; the value
-     * line is returned.
+     * line is returned. Read-only fields (dotted bindings) show the value as
+     * text under the test ID {@code field.<form>.<element>.value}.
      */
     public String value() {
+        // Read-only fields show their value as text with its own test ID
+        // (recognised by the lock; after a rebuild the value node may still
+        // be on its way, so it is awaited)
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        if (root.locator("[flt-semantics-identifier$='.locked']").count() > 0) {
+            Locator readOnly = root.locator("[flt-semantics-identifier$='.value']").first();
+            readOnly.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+            return FlutterUi.text(readOnly);
+        }
         if (hasInput()) {
             input().focus();
             page.waitForTimeout(100); // Flutter syncs the value on focus
