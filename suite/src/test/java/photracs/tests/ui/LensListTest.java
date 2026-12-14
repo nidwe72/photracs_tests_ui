@@ -1,0 +1,83 @@
+package photracs.tests.ui;
+
+import com.microsoft.playwright.Page;
+import cyrodracs.testkit.EntityForm;
+import cyrodracs.testkit.EntityList;
+import cyrodracs.testkit.FlutterUi;
+import cyrodracs.testkit.UiTest;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The lenses list of phase L4b (migration V0014, lenses.md L6.1, L13) and
+ * the first real searchable select (filteredEntitySelect.md F9): the view
+ * tree starts with lenses, lens models, companies; the list holds the
+ * 11,311 lenses of the snapshot; "+" opens the lens form, whose model
+ * select narrows the 7,789 models while typing. Saves one lens (model
+ * "Telastan 2000 mm f/10", which has one lens, on the mount M42) and
+ * deletes it again.
+ */
+@UiTest
+@Order(95)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class LensListTest {
+
+    private static final String MODEL = "Telastan 2000 mm f/10";
+
+    @BeforeAll
+    void openApp(Page page) {
+        FlutterUi.open(page);
+    }
+
+    @Test
+    @Order(1)
+    void theViewTreeStartsWithLensesModelsAndCompanies(Page page) {
+        List<String> views = FlutterUi.idsMatching(page, "menu.", "");
+        assertEquals(List.of("lenses", "lensModels", "companies", "cameraProducers"), views.subList(0, 4), views.toString());
+    }
+
+    @Test
+    @Order(2)
+    void theListShowsAllLensesAndFiltersByModelName(Page page) {
+        EntityList lenses = EntityList.open(page, "lenses");
+        assertEquals(11311, lenses.total());
+        lenses.filter("model.name", "Summilux");
+        List<String> rows = lenses.rowIds("model.name");
+        assertTrue(!rows.isEmpty(), "Summilux lenses");
+        for (String id : rows) {
+            assertTrue(lenses.cellText(id, "model.name").contains("Summilux"), lenses.cellText(id, "model.name"));
+        }
+        lenses.filter("model.name", "");
+    }
+
+    @Test
+    @Order(3)
+    void aLensCreatedWithPlusChoosesItsModelBySearching(Page page) {
+        EntityList lenses = EntityList.open(page, "lenses");
+        lenses.filter("model.name", MODEL);
+        assertEquals(1, lenses.rowIds("model.name").size());
+
+        EntityForm form = lenses.add("lensForm");
+        assertTrue(form.field("model").isSearchable(), "7,789 models");
+        form.field("model").choose(MODEL + " (1956)", "telastan 2000");
+        form.field("mount").choose("M42 (Zeiss Ikon)", "m42");
+        form.field("fromYear").fill("2031");
+        form.save();
+
+        lenses = EntityList.current(page, "lenses");
+        lenses.filter("model.name", MODEL);
+        List<String> rows = lenses.rowIds("model.name");
+        assertEquals(2, rows.size(), rows.toString());
+        EntityList list = lenses;
+        String added = rows.stream().filter(id -> "M42".equals(list.cellText(id, "mount.name"))).findFirst().orElseThrow();
+        lenses.delete(added);
+        assertEquals(1, lenses.rowIds("model.name").size());
+    }
+}
