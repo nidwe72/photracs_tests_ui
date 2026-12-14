@@ -1,5 +1,7 @@
 package cyrodracs.testkit;
 
+import java.util.List;
+
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitForSelectorState;
@@ -8,10 +10,12 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 public final class Field {
     private final Page page;
     private final Locator root;
+    private final String id;
 
-    Field(Page page, Locator root) {
+    Field(Page page, Locator root, String id) {
         this.page = page;
         this.root = root;
+        this.id = id;
     }
 
     public Locator locator() { return root; }
@@ -66,17 +70,32 @@ public final class Field {
     }
 
     /**
-     * Opens a select field and picks the option with this exact text. A
-     * select that still loads its options shows only its label and ignores
-     * clicks, so the click waits until it shows a value line too ("(none)"
-     * or the current choice).
+     * Picks the option with this exact text in a select field. A plain
+     * select is opened and the option clicked; a select that still loads
+     * shows only its label and ignores clicks, so the click waits until it
+     * shows a value line too ("(none)" or the current choice). A searchable
+     * select (more than 50 candidates, filteredEntitySelect.md F9) gets the
+     * option text up to its first " (" typed as search term, e.g. "F-Mount"
+     * for "F-Mount (Nikon)"; see {@link #choose(String, String)}.
      */
     public void choose(String optionText) {
+        int bracket = optionText.indexOf(" (");
+        choose(optionText, bracket > 0 ? optionText.substring(0, bracket) : optionText);
+    }
+
+    /**
+     * Picks the option with this exact text; in a searchable select the
+     * {@code searchTerm} is typed first (it must match the renderer's search
+     * fields), in a plain select it is not used.
+     */
+    public void choose(String optionText, String searchTerm) {
         root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
-        page.waitForCondition(() -> {
-            String t = root.textContent();
-            return t != null && t.strip().lines().map(String::strip).filter(l -> !l.isEmpty()).count() >= 2;
-        });
+        Locator search = page.getByTestId(id + ".search");
+        page.waitForCondition(() -> search.count() > 0 || valueLines() >= 2);
+        if (search.count() > 0) {
+            chooseBySearch(search, optionText, searchTerm);
+            return;
+        }
         FlutterUi.click(root);
         Locator option = page.getByRole(com.microsoft.playwright.options.AriaRole.MENUITEM,
                         new Page.GetByRoleOptions().setName(optionText).setExact(true))
@@ -84,5 +103,49 @@ public final class Field {
                 .last();
         option.waitFor();
         FlutterUi.click(option);
+    }
+
+    /** Whether this select is a searchable one (filteredEntitySelect.md F9). */
+    public boolean isSearchable() {
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        Locator search = page.getByTestId(id + ".search");
+        page.waitForCondition(() -> search.count() > 0 || valueLines() >= 2);
+        return search.count() > 0;
+    }
+
+    private long valueLines() {
+        String t = root.textContent();
+        return t == null ? 0 : t.strip().lines().map(String::strip).filter(l -> !l.isEmpty()).count();
+    }
+
+    private void chooseBySearch(Locator search, String optionText, String searchTerm) {
+        FlutterUi.focusInput(page, search);
+        // Wait for the answer to the typed term: until then the list may
+        // still show the candidates of the empty term, and a click could land
+        // on a row that is replaced a moment later
+        String term = "\"term\":\"" + searchTerm.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        FlutterUi.waitForGraphQlContaining(page, term, () -> FlutterUi.replaceText(page, searchTerm));
+        page.waitForTimeout(100); // Flutter renders the new list
+        // Choose with the keyboard (arrow keys, Enter) like a keyboard user.
+        // A click on the option's semantics node gives the browser focus back
+        // to the text field, which then opens its list again (web only;
+        // EntityRefFilterInput widget tests stay closed).
+        Locator options = page.getByTestId(id + ".option");
+        int[] index = {-1};
+        page.waitForCondition(() -> {
+            List<String> texts = options.allTextContents();
+            for (int k = 0; k < texts.size(); k++) {
+                if (optionText.equals(texts.get(k).strip())) { index[0] = k; return true; }
+            }
+            return false;
+        });
+        for (int k = 0; k < index[0]; k++) page.keyboard().press("ArrowDown");
+        page.keyboard().press("Enter");
+        Locator input = search.locator("input").first();
+        page.waitForCondition(() -> optionText.equals(input.inputValue()));
+        // The field closes its list 150 ms after it loses the focus
+        // (EntityRefFilterInput); a click before that may land in the list
+        page.waitForCondition(() -> page.getByTestId(id + ".option").count() == 0);
+        page.waitForTimeout(200);
     }
 }

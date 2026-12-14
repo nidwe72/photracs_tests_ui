@@ -18,7 +18,7 @@ APP_URL="http://localhost:$WEB_PORT"
 DART_DEFINES=(--dart-define=E2E=true "--dart-define=BACKEND_URL=$BACKEND_URL")
 
 CACHE="$HERE/.cache"
-SNAPSHOT="$HERE/snapshot/photracs.db"
+SNAPSHOT="${PHOTRACS_SNAPSHOT:-$HERE/snapshot/photracs.db}"
 TEST_CONFIG="$HERE/snapshot/test-config.sql"
 RUN_ID="$(date +%Y-%m-%dT%H-%M-%S)"
 RUN_DIR="$HERE/artifacts/$RUN_ID"
@@ -38,6 +38,8 @@ Options:
   --keep-running      leave backend and web app running after the tests
                       (prints URLs and how to stop them)
   --help              this text
+  PHOTRACS_SNAPSHOT=<db>  (environment) run against a copy of this database
+                      instead of snapshot/photracs.db, e.g. a migration trial
   -- <filter>         run only matching tests, e.g. -- AppLoadsTest
 
 Output: one header line (snapshot, commits), PASS/FAIL counts, and for

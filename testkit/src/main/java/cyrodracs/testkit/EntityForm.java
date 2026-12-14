@@ -22,7 +22,7 @@ public final class EntityForm {
     }
 
     public Field field(String element) {
-        return new Field(page, page.getByTestId(TestIds.field(form, element)));
+        return new Field(page, page.getByTestId(TestIds.field(form, element)), TestIds.field(form, element));
     }
 
     /** A GRID element of this form. */
