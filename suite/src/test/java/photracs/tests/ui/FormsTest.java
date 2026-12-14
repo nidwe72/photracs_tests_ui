@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Smoke flows 5–6 (testing.md T7): a form shows the stored values; a form
  * with a GRID element shows its rows. Facts from the snapshot: camera 214
  * "Nikon F2S" (Nikon, 1973-01); producer 7 Pentax with the lens mount
- * assignments 2 (M42) and 5 (K-mount).
+ * assignments 2 (M42) and 5 (Pentax K).
  */
 @UiTest
 @Order(4)
@@ -51,11 +51,11 @@ class FormsTest {
     @Order(2)
     void producerFormShowsItsLensMounts(Page page) {
         EntityForm form = EntityList.open(page, "cameraProducers").edit(7, "cameraProducer");
-        assertEquals("Pentax", form.field("name").value());
+        assertEquals("Pentax", form.field("company").value(), "the company select shows the name");
         FormGrid mounts = form.grid("lensMountMappings");
         assertTrue(mounts.cellText(2, "cameraLensMount").contains("M42"),
                 "row 2: " + mounts.cellText(2, "cameraLensMount"));
-        assertTrue(mounts.cellText(5, "cameraLensMount").contains("K-mount"),
+        assertTrue(mounts.cellText(5, "cameraLensMount").contains("Pentax K"),
                 "row 5: " + mounts.cellText(5, "cameraLensMount"));
         assertEquals(List.of("2", "5"), mounts.rowIds("cameraLensMount").stream().sorted().toList());
         form.back(0);
@@ -63,9 +63,9 @@ class FormsTest {
 
     /**
      * Test form e2eFields (snapshot/test-config.sql): the dotted field
-     * producer.foundationYear is shown read-only and follows the producer
-     * select at once; changing the producer is an unsaved change.
-     * Facts: camera 214's producer Nikon was founded 1917-07, Pentax 1919-11.
+     * producer.company.foundedYear is shown read-only and follows the
+     * producer select at once; changing the producer is an unsaved change.
+     * Facts: camera 214's producer Nikon, company founded 1917; Pentax 1919.
      */
     @Test
     @Order(3)
@@ -73,12 +73,12 @@ class FormsTest {
         EntityList list = EntityList.open(page, "e2eFieldsList");
         list.filter("name", "Nikon F2S");
         EntityForm form = list.edit(214, "e2eFields");
-        assertEquals("1917-07", form.field("e2eProducerFounded").value());
+        assertEquals("1917", form.field("e2eProducerFounded").value());
         assertEquals(1, page.getByTestId(TestIds.field("e2eFields", "e2eProducerFounded") + ".locked").count(),
                 "lock icon on the dotted field");
 
-        FlutterUi.waitForGraphQl(page, "Evaluate", () -> form.field("e2eProducer").choose("Pentax (1919-11-Now)"));
-        assertEquals("1919-11", form.field("e2eProducerFounded").value());
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> form.field("e2eProducer").choose("Pentax (1919-Now)"));
+        assertEquals("1919", form.field("e2eProducerFounded").value());
 
         form.back(0);
         Locator discard = page.getByTestId(TestIds.DIALOG_CONFIRM);

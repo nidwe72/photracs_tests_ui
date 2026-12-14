@@ -47,7 +47,13 @@ public final class Field {
         if (hasInput()) {
             input().focus();
             page.waitForTimeout(100); // Flutter syncs the value on focus
-            return input().inputValue();
+            String v = input().inputValue();
+            // A searchable select opens its list on focus: close it again
+            if (page.getByTestId(id + ".search").count() > 0) {
+                page.keyboard().press("Escape");
+                page.waitForCondition(() -> page.getByTestId(id + ".option").count() == 0);
+            }
+            return v;
         }
         String t = root.textContent();
         if (t == null) return "";

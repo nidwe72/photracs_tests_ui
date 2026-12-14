@@ -52,8 +52,8 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100035, 'true', NULL, 100030, 'Editable'),
 
 (100040, 'e2eProducerFounded', NULL, 100000, 'DataFormElement'),
-(100041, 'e2eProducerFounded_type', 'DATE_PICKER__YEAR_MONTH', 100040, 'DataFormElementType'),
-(100042, 'producer.foundationYear', NULL, 100040, 'DataBinding'),
+(100041, 'e2eProducerFounded_type', 'INPUT_NUMBER', 100040, 'DataFormElementType'),
+(100042, 'producer.company.foundedYear', NULL, 100040, 'DataBinding'),
 (100043, 'e2eProducer', NULL, 100040, 'ReloadOnChangeOf'),
 (100045, 'false', NULL, 100040, 'Editable'),
 

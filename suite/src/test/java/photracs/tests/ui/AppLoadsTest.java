@@ -60,7 +60,8 @@ class AppLoadsTest {
 
         EntityList producers = EntityList.open(page, "cameraProducers");
 
-        assertEquals(first.get("name").getAsString(),
-                producers.cellText(first.get("id").getAsInt(), "name"));
+        // the producer's name comes from its company (lens phase L3b)
+        assertEquals(first.get("company.name").getAsString(),
+                producers.cellText(first.get("id").getAsInt(), "company.name"));
     }
 }

@@ -45,7 +45,7 @@ class CameraLifecycleTest {
         int before = cameras.total();
         EntityForm form = cameras.add("camera");
         form.field("name").fill(name);
-        form.field("cameraProducer").choose("Mamiya (1940-05-Now)");
+        form.field("cameraProducer").choose("Mamiya (1940-Now)");
         form.save();
         cameras = EntityList.current(page, "cameras");
         cameras.filter("name", name);
@@ -64,7 +64,7 @@ class CameraLifecycleTest {
         cameras.filter("name", name);
         EntityForm form = cameras.edit(id, "camera");
         form.field("name").fill(name + "-edited");
-        form.field("cameraProducer").choose("Nikon (1917-07-Now)");
+        form.field("cameraProducer").choose("Nikon (1917-Now)");
         form.save();
         cameras = EntityList.current(page, "cameras");
         cameras.filter("name", name + "-edited");

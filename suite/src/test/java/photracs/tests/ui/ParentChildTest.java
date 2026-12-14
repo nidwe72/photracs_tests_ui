@@ -50,7 +50,7 @@ class ParentChildTest {
         // shown as locked text, no option list
         assertTrue(child.field("cameraProducer").isLocked());
         assertEquals("Minolta", child.field("cameraProducer").value());
-        child.field("cameraLensMount").choose("F-Mount (Nikon)");
+        child.field("cameraLensMount").choose("Nikon F (Nikon)");
         child.save();
 
         form = EntityForm.current(page, "cameraProducer");
@@ -58,20 +58,22 @@ class ParentChildTest {
         page.waitForCondition(() -> after.rowIds(MOUNT).size() == before.size() + 1);
         List<String> added = after.rowIds(MOUNT).stream().filter(id -> !before.contains(id)).toList();
         assertEquals(1, added.size(), "new rows: " + added);
-        assertEquals("F-Mount", after.cellText(added.get(0), MOUNT));
+        assertEquals("Nikon F", after.cellText(added.get(0), MOUNT));
         assertTrue(after.pendingIds(MOUNT).isEmpty(), "a saved parent's child is stored, not pending");
     }
 
     @Test
     void aNewProducerShowsNoRowsAndStoresTwoPendingRowsOnSave(Page page) {
-        String name = "e2e-pc-" + System.currentTimeMillis();
+        // A new producer is the camera role of a company (lens phase L3b):
+        // Agilux Ltd. is a lens maker without a camera role in the snapshot
+        String company = "Agilux Ltd.";
         EntityForm form = producers.add("cameraProducer");
-        form.field("name").fill(name);
+        form.field("company").choose(company);
         assertEquals(0, form.grid(GRID).rowCount(MOUNT), "a new producer shows no rows");
 
-        form = form.grid(GRID).add("lensMountMappingForm").pick("cameraLensMount", "M42 (ZeissIkon)")
+        form = form.grid(GRID).add("lensMountMappingForm").pick("cameraLensMount", "M42 (Zeiss Ikon)")
                 .keepAsPending("cameraProducer");
-        form = form.grid(GRID).add("lensMountMappingForm").pick("cameraLensMount", "X-Mount (Fuji)")
+        form = form.grid(GRID).add("lensMountMappingForm").pick("cameraLensMount", "X-Mount (Fujifilm)")
                 .keepAsPending("cameraProducer");
         FormGrid pending = form.grid(GRID);
         assertEquals(2, pending.pendingIds(MOUNT).size(), "two pending rows");
@@ -79,9 +81,9 @@ class ParentChildTest {
 
         form.save();
         producers = EntityList.current(page, "cameraProducers");
-        producers.filter("name", name);
-        List<String> rows = producers.rowIds("name");
-        assertEquals(1, rows.size(), "producers named " + name + ": " + rows);
+        producers.filter("company.name", company);
+        List<String> rows = producers.rowIds("company.name");
+        assertEquals(1, rows.size(), "producers of " + company + ": " + rows);
 
         FormGrid stored = producers.edit(rows.get(0), "cameraProducer").grid(GRID);
         page.waitForCondition(() -> stored.rowIds(MOUNT).size() == 2);

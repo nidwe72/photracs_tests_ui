@@ -50,6 +50,6 @@ class DeleteRefusedTest {
         assertEquals("Cannot delete CameraProducer 7: still referenced by "
                 + "1 CameraLensMount (2) and 2 CameraLensMount2CameraProducer (2, 5).", text);
         assertEquals(before, producers.total());
-        assertTrue(producers.rowIds("name").contains("7"), "Pentax is still listed");
+        assertTrue(producers.rowIds("company.name").contains("7"), "Pentax is still listed");
     }
 }
