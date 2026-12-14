@@ -4,3 +4,7 @@ sha256=96b75abfabd5
 backend=adca997
 frontend=9be4635+changes
 cleanup=2026-12-12 row 319 (duplicate col_segment restrictByVisibleRows) deleted, bug-fix plan B3
+2026-12-14: no more refreshes from the dev DB (framework phase A0b). The
+snapshot is the only test database and changes only through the numbered
+migrations (cyrodracs/tools/apply-migrations.sh); its ledger table
+db_migration records them. Applied: V0000 baseline.

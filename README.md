@@ -28,7 +28,7 @@ Needs: JDK 17+, Maven, Google Chrome, Python 3, the Flutter SDK
 |---|---|
 | `testkit/` | framework part (`cyrodracs.testkit`): JUnit extension, Flutter helpers, GraphQL client. Must not reference photracs; later moves to the framework. |
 | `suite/` | the photracs tests (`photracs.tests.ui`) |
-| `snapshot/` | test data: `photracs.db` + `snapshot.txt` (origin). Refresh on purpose with `./run.sh --refresh-snapshot` (copies the dev DB), then commit with a reason. |
+| `snapshot/` | test data: `photracs.db` (the only test database, also for the backend tests) + `snapshot.txt` (origin). Changes only through numbered migrations (`cyrodracs/tools/apply-migrations.sh`), never copied from the dev DB. |
 
 ## Writing a test
 

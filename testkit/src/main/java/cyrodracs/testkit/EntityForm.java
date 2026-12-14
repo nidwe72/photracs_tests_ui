@@ -30,10 +30,28 @@ public final class EntityForm {
         return new FormGrid(page, form + "." + element);
     }
 
+    /** Chooses an option of a select field; returns this form (for chaining). */
+    public EntityForm pick(String element, String optionText) {
+        field(element).choose(optionText);
+        return this;
+    }
+
     /** Clicks the save button and waits for the save to reach the backend. */
     public void save() {
         Locator save = page.getByTestId(TestIds.formSave(form));
         FlutterUi.waitForGraphQl(page, "SaveFormData", () -> FlutterUi.click(save));
+    }
+
+    /**
+     * Saves a child form whose parent has no id yet: nothing reaches the
+     * backend, the row is kept as pending in the parent's GRID, and the
+     * parent form comes back.
+     */
+    public EntityForm keepAsPending(String parentForm) {
+        FlutterUi.click(page.getByTestId(TestIds.formSave(form)));
+        page.getByTestId(TestIds.form(form))
+                .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+        return current(page, parentForm);
     }
 
     /** Goes back along the editor path (0 = the list). */

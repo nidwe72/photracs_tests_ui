@@ -52,6 +52,12 @@ public final class Field {
         return lines.isEmpty() ? "" : lines.get(lines.size() - 1);
     }
 
+    /** Whether the field is shown locked (not editable); {@link #value} reads its text then. */
+    public boolean isLocked() {
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        return root.locator("[flt-semantics-identifier$='.locked']").count() > 0;
+    }
+
     /** Replaces the text of a text field. */
     public void fill(String text) {
         if (!hasInput()) throw new AssertionError("field has no text input: " + root);
@@ -59,8 +65,18 @@ public final class Field {
         FlutterUi.replaceText(page, text);
     }
 
-    /** Opens a select field and picks the option with this exact text. */
+    /**
+     * Opens a select field and picks the option with this exact text. A
+     * select that still loads its options shows only its label and ignores
+     * clicks, so the click waits until it shows a value line too ("(none)"
+     * or the current choice).
+     */
     public void choose(String optionText) {
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        page.waitForCondition(() -> {
+            String t = root.textContent();
+            return t != null && t.strip().lines().map(String::strip).filter(l -> !l.isEmpty()).count() >= 2;
+        });
         FlutterUi.click(root);
         Locator option = page.getByRole(com.microsoft.playwright.options.AriaRole.MENUITEM,
                         new Page.GetByRoleOptions().setName(optionText).setExact(true))

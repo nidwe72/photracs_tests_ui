@@ -8,7 +8,6 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE="$(cd "$HERE/.." && pwd)"
 BACKEND_REPO="$WORKSPACE/cyrodracs"
 FRONTEND_REPO="$WORKSPACE/cyrodracs_frontend"
-DEV_DB="$WORKSPACE/cyrodracs_db/appConfig.db"
 FLUTTER="${FLUTTER:-$WORKSPACE/../flutter/bin/flutter}"
 [ -x "$FLUTTER" ] || FLUTTER="$(command -v flutter || true)"
 
@@ -20,7 +19,6 @@ DART_DEFINES=(--dart-define=E2E=true "--dart-define=BACKEND_URL=$BACKEND_URL")
 
 CACHE="$HERE/.cache"
 SNAPSHOT="$HERE/snapshot/photracs.db"
-SNAPSHOT_INFO="$HERE/snapshot/snapshot.txt"
 TEST_CONFIG="$HERE/snapshot/test-config.sql"
 RUN_ID="$(date +%Y-%m-%dT%H-%M-%S)"
 RUN_DIR="$HERE/artifacts/$RUN_ID"
@@ -35,8 +33,6 @@ code changed since the last run.
 
 Options:
   --rebuild           build backend and web app even if unchanged
-  --refresh-snapshot  copy the dev DB (cyrodracs_db/appConfig.db) into
-                      snapshot/ and record its origin, then exit
   --headed            show the browser and pause 500 ms after every step and mark clicks,
                       to watch the tests (needs a display)
   --keep-running      leave backend and web app running after the tests
@@ -62,7 +58,7 @@ while [ $# -gt 0 ]; do
     --rebuild) REBUILD=1 ;;
     --keep-running) KEEP=1 ;;
     --headed) HEADED=1 ;;
-    --refresh-snapshot) MODE=refresh ;;
+    --refresh-snapshot) echo "--refresh-snapshot was removed (framework phase A0b): the snapshot is the test database and gets changes only as numbered migrations (cyrodracs/tools/apply-migrations.sh)"; exit 2 ;;
     --help|-h) usage; exit 0 ;;
     --) shift; FILTER="${1:-}"; break ;;
     *) echo "unknown option: $1 (see --help)"; exit 2 ;;
@@ -75,25 +71,8 @@ fail() { echo "RUN FAILED: $*"; echo "     logs: $RUN_DIR/"; exit 2; }
 short_head() { git -C "$1" rev-parse --short HEAD 2>/dev/null || echo "?"; }
 dirty_mark() { [ -n "$(git -C "$1" status --porcelain 2>/dev/null)" ] && echo "+changes" || true; }
 
-# --- snapshot refresh (testing.md T6) -------------------------------------
-if [ "${MODE:-}" = refresh ]; then
-  [ -f "$DEV_DB" ] || { echo "dev DB not found: $DEV_DB"; exit 2; }
-  mkdir -p "$HERE/snapshot"
-  cp "$DEV_DB" "$SNAPSHOT"
-  {
-    echo "date=$(date +%Y-%m-%d)"
-    echo "source=cyrodracs_db/appConfig.db"
-    echo "sha256=$(sha256sum "$SNAPSHOT" | cut -c1-12)"
-    echo "backend=$(short_head "$BACKEND_REPO")$(dirty_mark "$BACKEND_REPO")"
-    echo "frontend=$(short_head "$FRONTEND_REPO")$(dirty_mark "$FRONTEND_REPO")"
-  } > "$SNAPSHOT_INFO"
-  echo "snapshot refreshed: $(tr '\n' ' ' < "$SNAPSHOT_INFO")"
-  echo "commit snapshot/ with a message saying why"
-  exit 0
-fi
-
 mkdir -p "$RUN_DIR" "$CACHE"
-[ -f "$SNAPSHOT" ] || fail "no snapshot/photracs.db (run ./run.sh --refresh-snapshot)"
+[ -f "$SNAPSHOT" ] || fail "no snapshot/photracs.db (it is versioned in git: git checkout snapshot/)"
 [ -n "$FLUTTER" ] || fail "flutter not found (set FLUTTER=/path/to/flutter)"
 
 # --- ports ----------------------------------------------------------------
@@ -191,7 +170,7 @@ MVN_RC=$?
 SECS=$(( $(date +%s) - START ))
 
 # --- summary from the surefire reports -------------------------------------
-snap="$(sed -n 's/^date=//p' "$SNAPSHOT_INFO" 2>/dev/null) ($(sed -n 's/^sha256=//p' "$SNAPSHOT_INFO" 2>/dev/null))"
+snap="migrations $(sqlite3 "$SNAPSHOT" "SELECT max(version) FROM db_migration" 2>/dev/null || echo "?") ($(sha256sum "$SNAPSHOT" | cut -c1-12))"
 echo "UI tests  snapshot $snap  backend $(short_head "$BACKEND_REPO")$(dirty_mark "$BACKEND_REPO")  frontend $(short_head "$FRONTEND_REPO")$(dirty_mark "$FRONTEND_REPO")"
 python3 - "$HERE/suite/target/surefire-reports" "$RUN_DIR" "$SECS" <<'PY'
 import glob, os, sys, xml.etree.ElementTree as ET

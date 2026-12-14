@@ -102,6 +102,22 @@ public final class EntityList {
                 () -> FlutterUi.waitForGraphQl(page, "DeleteViewEntity", () -> FlutterUi.click(confirm)));
     }
 
+    /**
+     * Tries to delete a record that the backend refuses (it is still
+     * referenced): waits for the refusal dialog, returns its message and
+     * closes it. The list is not reloaded.
+     */
+    public String deleteRefused(Object pk) {
+        FlutterUi.click(page.getByTestId(TestIds.rowAction(view, pk, "delete")));
+        Locator confirm = page.getByTestId(TestIds.DIALOG_CONFIRM);
+        FlutterUi.waitForGraphQl(page, "DeleteViewEntity", () -> FlutterUi.click(confirm));
+        Locator message = page.getByTestId(TestIds.LIST_DELETE_ERROR);
+        message.waitFor(new Locator.WaitForOptions().setState(com.microsoft.playwright.options.WaitForSelectorState.ATTACHED));
+        String text = FlutterUi.text(message);
+        FlutterUi.click(page.getByTestId(TestIds.DIALOG_CLOSE));
+        return text;
+    }
+
     private void clickButton(String button, String operation) {
         Locator b = page.getByTestId(TestIds.gridButton(view, button));
         FlutterUi.waitForGraphQl(page, operation, () -> FlutterUi.click(b));

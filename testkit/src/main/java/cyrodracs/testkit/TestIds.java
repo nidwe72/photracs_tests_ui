@@ -47,6 +47,10 @@ public final class TestIds {
 
     /** Message after a failed delete of a grid row. */
     public static final String GRID_DELETE_ERROR = "grid.deleteError";
+    /** Dialog after a refused delete in an entity list (row still referenced). */
+    public static final String LIST_DELETE_ERROR = "list.deleteError";
+    /** OK button of a message dialog. */
+    public static final String DIALOG_CLOSE = "dialog.close";
 
     /** A form field whose data binding names no attribute. */
     public static String brokenBinding(String form, String element) { return field(form, element) + ".brokenBinding"; }

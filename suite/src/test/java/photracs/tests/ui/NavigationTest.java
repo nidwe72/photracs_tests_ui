@@ -90,6 +90,20 @@ class NavigationTest {
         assertTrue(EntityList.current(page, "cameras").total() > 0);
     }
 
+    @Test
+    @Order(4)
+    void noAddOnNikon(Page page) {
+        // viewIntegration.md V5: "+" switched off on the filtered view
+        // Nikon (V0002), still on cameras; editing stays on both
+        EntityList cameras = EntityList.current(page, "cameras");
+        assertThat(page.getByTestId(TestIds.gridButton("cameras", "add"))).hasCount(1);
+
+        EntityList nikon = EntityList.open(page, "Nikon");
+        String first = nikon.rowIds("name").get(0);
+        assertThat(page.getByTestId(TestIds.rowAction("Nikon", first, "edit"))).hasCount(1);
+        assertThat(page.getByTestId(TestIds.gridButton("Nikon", "add"))).hasCount(0);
+    }
+
     private static Locator tab(Page page, String name) {
         return page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName(name).setExact(true));
     }
