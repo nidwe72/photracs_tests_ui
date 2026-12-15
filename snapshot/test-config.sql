@@ -247,7 +247,30 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100380, 'e2eCameraCaption', NULL, -1, 'EntityRenderer'),
 (100381, 'CAMERA', 'CAMERA', 100380, 'EntityRendererEntityType'),
 (100382, '{{name}}', NULL, 100380, 'EntityRendererTemplate'),
-(100383, 'name', NULL, 100380, 'EntityRendererSearchField');
+(100383, 'name', NULL, 100380, 'EntityRendererSearchField'),
+-- Enum options (FC2, dataForms.md): a RADIO_GROUP bound to the enum
+-- CameraLens.mountCertainty gets the enum's constants as its options (the
+-- SELECT e2eSegment above does the same for Camera's market segment). A
+-- list of lenses opens the form; "+" is hidden (a lens needs its model).
+(100400, 'e2eLensFields', NULL, -1, 'DataForm'),
+(100401, 'e2eLensFields_entity', 'CAMERA_LENS', 100400, 'DataFormEntityType'),
+(100402, 'E2E lens fields', NULL, 100400, 'DataFormLabel'),
+(100410, 'e2eCertainty', NULL, 100400, 'DataFormElement'),
+(100411, 'e2eCertainty_type', 'RADIO_GROUP', 100410, 'DataFormElementType'),
+(100412, 'mountCertainty', NULL, 100410, 'DataBinding'),
+(100415, 'true', NULL, 100410, 'Editable'),
+(100420, 'e2eLensesList', NULL, 100100, 'ViewNode'),
+(100421, 'e2eLensesList_type', 'ENTITY_LIST', 100420, 'ViewNodeType'),
+(100422, 'E2E Lenses', NULL, 100420, 'ViewNodeLabel'),
+(100423, 'lensesByProducer', NULL, 100420, 'ViewNodeProviderRef'),
+(100424, 'e2eLensFields', NULL, 100420, 'ViewNodeDataFormRef'),
+(100425, 'false', NULL, 100420, 'ViewNodeAllowAdd'),
+(100426, 'col_model', NULL, 100420, 'TableColumn'),
+(100427, 'model.name', NULL, 100426, 'TableColumnKey'),
+(100428, 'Lens', NULL, 100426, 'TableColumnHeader'),
+(100429, 'col_mount', NULL, 100420, 'TableColumn'),
+(100430, 'mount.name', NULL, 100429, 'TableColumnKey'),
+(100431, 'Mount', NULL, 100429, 'TableColumnHeader');
 
 INSERT INTO app_config_object (id, code, enum_value, parent_object_id, type_id)
 SELECT r.id, r.code, r.enum_value,

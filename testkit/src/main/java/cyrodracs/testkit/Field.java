@@ -32,7 +32,8 @@ public final class Field {
      * only while the field has focus (testing.md T4.3), so the field is
      * focused first. Selects show "label + value" as two lines; the value
      * line is returned. Read-only fields (dotted bindings) show the value as
-     * text under the test ID {@code field.<form>.<element>.value}.
+     * text under the test ID {@code field.<form>.<element>.value}. A
+     * RADIO_GROUP: the text of its checked radio button ("" if none).
      */
     public String value() {
         // Read-only fields show their value as text with its own test ID
@@ -43,6 +44,12 @@ public final class Field {
             Locator readOnly = root.locator("[flt-semantics-identifier$='.value']").first();
             readOnly.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
             return FlutterUi.text(readOnly);
+        }
+        // A RADIO_GROUP: the text of the checked radio button, "" if none
+        Locator radios = radios();
+        if (radios.count() > 0) {
+            Locator checked = root.locator("[role='radio'][aria-checked='true']");
+            return checked.count() == 0 ? "" : FlutterUi.text(checked.first());
         }
         if (hasInput()) {
             input().focus();
@@ -96,6 +103,19 @@ public final class Field {
      */
     public void choose(String optionText, String searchTerm) {
         root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        // A RADIO_GROUP: click the radio button with this text
+        Locator radios = radios();
+        if (radios.count() > 0) {
+            for (int i = 0; i < radios.count(); i++) {
+                if (optionText.equals(FlutterUi.text(radios.nth(i)))) {
+                    Locator radio = radios.nth(i);
+                    FlutterUi.click(radio);
+                    page.waitForCondition(() -> "true".equals(radio.getAttribute("aria-checked")));
+                    return;
+                }
+            }
+            throw new AssertionError(id + ": no radio button '" + optionText + "' among " + radioTexts());
+        }
         Locator search = page.getByTestId(id + ".search");
         page.waitForCondition(() -> search.count() > 0 || valueLines() >= 2);
         if (search.count() > 0) {
@@ -121,7 +141,7 @@ public final class Field {
      */
     public String chooseFirst() {
         root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
-        Locator radios = root.getByRole(com.microsoft.playwright.options.AriaRole.RADIO);
+        Locator radios = radios();
         if (radios.count() > 0) {
             Locator first = radios.first();
             String text = FlutterUi.text(first);
@@ -158,6 +178,37 @@ public final class Field {
         page.waitForCondition(() -> page.getByTestId(id + ".option").count() == 0);
         page.waitForTimeout(200); // see chooseBySearch: the list closes 150 ms after the focus leaves
         return text;
+    }
+
+    /** The radio buttons of a RADIO_GROUP (none for other fields). */
+    private Locator radios() {
+        return root.getByRole(com.microsoft.playwright.options.AriaRole.RADIO);
+    }
+
+    /** The texts of the radio buttons of a RADIO_GROUP, in order. */
+    public List<String> radioTexts() {
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        Locator radios = radios();
+        List<String> out = new java.util.ArrayList<>();
+        for (int i = 0; i < radios.count(); i++) out.add(FlutterUi.text(radios.nth(i)));
+        return out;
+    }
+
+    /**
+     * The entries of a plain select's list, in order, without "(none)": the
+     * list is opened and closed again with Escape.
+     */
+    public List<String> optionTexts() {
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        page.waitForCondition(() -> valueLines() >= 2);
+        FlutterUi.click(root);
+        Locator items = page.getByRole(com.microsoft.playwright.options.AriaRole.MENUITEM);
+        page.waitForCondition(() -> items.count() >= 1);
+        List<String> out = new java.util.ArrayList<>();
+        for (int i = 0; i < items.count(); i++) out.add(FlutterUi.text(items.nth(i)));
+        page.keyboard().press("Escape");
+        page.waitForCondition(() -> items.count() == 0);
+        return out.stream().filter(t -> !"(none)".equals(t)).toList();
     }
 
     /** Whether this select is a searchable one (filteredEntitySelect.md F9). */
