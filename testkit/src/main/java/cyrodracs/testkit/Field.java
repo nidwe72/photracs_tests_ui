@@ -111,6 +111,55 @@ public final class Field {
         FlutterUi.click(option);
     }
 
+    /**
+     * Picks the first option of a choice field and returns its text, for
+     * tests that need any valid value (the walk-through, testing.md T10).
+     * Plain select and entity select: the first entry after "(none)". A
+     * searchable select: the first candidate of the list that opens on
+     * focus (empty search term), taken with Enter. A RADIO_GROUP: its first
+     * radio button.
+     */
+    public String chooseFirst() {
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        Locator radios = root.getByRole(com.microsoft.playwright.options.AriaRole.RADIO);
+        if (radios.count() > 0) {
+            Locator first = radios.first();
+            String text = FlutterUi.text(first);
+            FlutterUi.click(first);
+            return text;
+        }
+        Locator search = page.getByTestId(id + ".search");
+        page.waitForCondition(() -> search.count() > 0 || valueLines() >= 2);
+        if (search.count() > 0) {
+            return chooseFirstBySearch(search);
+        }
+        FlutterUi.click(root);
+        Locator items = page.getByRole(com.microsoft.playwright.options.AriaRole.MENUITEM);
+        page.waitForCondition(() -> items.count() >= 2);
+        if (!"(none)".equals(FlutterUi.text(items.first()))) {
+            throw new AssertionError(id + ": the option list does not start with (none): " + items.allTextContents());
+        }
+        Locator first = items.nth(1);
+        String text = FlutterUi.text(first);
+        FlutterUi.click(first);
+        page.waitForCondition(() -> items.count() == 0);
+        return text;
+    }
+
+    private String chooseFirstBySearch(Locator search) {
+        // Focus opens the list and searches with the empty term at once
+        FlutterUi.waitForGraphQlContaining(page, "Candidates", () -> FlutterUi.focusInput(page, search));
+        Locator options = page.getByTestId(id + ".option");
+        page.waitForCondition(() -> options.count() > 0);
+        String text = options.first().textContent().strip();
+        page.keyboard().press("Enter"); // the first candidate is highlighted
+        Locator input = search.locator("input").first();
+        page.waitForCondition(() -> text.equals(input.inputValue()));
+        page.waitForCondition(() -> page.getByTestId(id + ".option").count() == 0);
+        page.waitForTimeout(200); // see chooseBySearch: the list closes 150 ms after the focus leaves
+        return text;
+    }
+
     /** Whether this select is a searchable one (filteredEntitySelect.md F9). */
     public boolean isSearchable() {
         root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));

@@ -61,8 +61,9 @@ public class UiTestExtension implements BeforeAllCallback, AfterAllCallback,
     @Override
     public void afterTestExecution(ExtensionContext ctx) throws Exception {
         Session s = session(ctx);
-        if (ctx.getExecutionException().isEmpty()) {
-            s.context().tracing().stopChunk(); // passed: discard
+        if (ctx.getExecutionException().isEmpty()
+                || ctx.getExecutionException().get() instanceof org.opentest4j.TestAbortedException) {
+            s.context().tracing().stopChunk(); // passed or skipped (assumption): discard
             return;
         }
         Path dir = UiTestConfig.artifactsDir().resolve(testName(ctx));
@@ -105,6 +106,14 @@ public class UiTestExtension implements BeforeAllCallback, AfterAllCallback,
 
     private static String testName(ExtensionContext ctx) {
         String cls = ctx.getRequiredTestClass().getSimpleName();
-        return ctx.getTestMethod().map(m -> cls + "." + m.getName()).orElse(cls);
+        String name = ctx.getTestMethod().map(m -> cls + "." + m.getName()).orElse(cls);
+        // A parameterized test's invocations share the method: add the
+        // invocation's number (as in the surefire report, which run.sh
+        // matches) and display name, e.g. WalkThroughTest.createReopenDelete[5_cameras]
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("#(\\d+)\\]$").matcher(ctx.getUniqueId());
+        if (ctx.getTestMethod().isPresent() && m.find()) {
+            name += "[" + m.group(1) + "_" + ctx.getDisplayName().replaceAll("[^\\w.-]+", "_") + "]";
+        }
+        return name;
     }
 }

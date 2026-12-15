@@ -35,3 +35,8 @@ Needs: JDK 17+, Maven, Google Chrome, Python 3, the Flutter SDK
 Annotate the class with `@UiTest`, take a `Page` parameter, and put an
 `@Order` on the class (read-only tests first). Wait for GraphQL responses
 or elements, never with sleeps. Rules: spec sections T6–T8.
+
+`WalkThroughTest` walks every list, form and form table generically
+(testing.md T10). When a screen changes on purpose, adjust its value
+hints (`HINTS`) or known gaps (`KNOWN_GAPS`, each with "until Wn" or a
+reason) there, not the testkit.

@@ -80,6 +80,22 @@ public final class EntityList {
 
     public void nextPage() { clickButton("page.next", "ViewData"); }
     public void previousPage() { clickButton("page.prev", "ViewData"); }
+    public void firstPage() { clickButton("page.first", "ViewData"); }
+    public void lastPage() { clickButton("page.last", "ViewData"); }
+
+    /** Whether the list shows "+" (the view allows adding). */
+    public boolean hasAdd() {
+        return page.getByTestId(TestIds.gridButton(view, "add")).count() > 0;
+    }
+
+    /**
+     * Clicks "+" and returns the code of the form that opens, whichever it
+     * is (to check that it is the expected one).
+     */
+    public String clickAdd() {
+        FlutterUi.click(page.getByTestId(TestIds.gridButton(view, "add")));
+        return EntityForm.waitForForm(page, null);
+    }
 
     /** Opens the record in its form (edit icon) and waits for its data. */
     public EntityForm edit(Object pk, String formCode) {
@@ -94,12 +110,17 @@ public final class EntityList {
         return EntityForm.current(page, formCode);
     }
 
-    /** Deletes a record (delete icon + confirm) and waits until the list is reloaded. */
-    public void delete(Object pk) {
+    /**
+     * Deletes a record (delete icon + confirm) and waits until the list is
+     * reloaded; returns the body of the delete mutation's response.
+     */
+    public String delete(Object pk) {
         FlutterUi.click(page.getByTestId(TestIds.rowAction(view, pk, "delete")));
         Locator confirm = page.getByTestId(TestIds.DIALOG_CONFIRM);
+        String[] body = new String[1];
         FlutterUi.waitForGraphQl(page, "ViewData",
-                () -> FlutterUi.waitForGraphQl(page, "DeleteViewEntity", () -> FlutterUi.click(confirm)));
+                () -> body[0] = FlutterUi.waitForGraphQl(page, "DeleteViewEntity", () -> FlutterUi.click(confirm)));
+        return body[0];
     }
 
     /**

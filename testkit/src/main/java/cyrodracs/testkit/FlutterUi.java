@@ -63,12 +63,13 @@ public final class FlutterUi {
     /**
      * Runs {@code action} and waits for the GraphQL response of the named
      * query or mutation (e.g. {@code ViewData}, the query of an entity list;
-     * {@code SaveFormData}, the mutation that saves a form).
+     * {@code SaveFormData}, the mutation that saves a form). Returns the
+     * response body, e.g. to read the id of a saved record.
      */
-    public static void waitForGraphQl(Page page, String operationName, Runnable action) {
+    public static String waitForGraphQl(Page page, String operationName, Runnable action) {
         String query = "query " + operationName;
         String mutation = "mutation " + operationName;
-        page.waitForResponse(
+        com.microsoft.playwright.Response response = page.waitForResponse(
                 r -> {
                     if (!r.url().endsWith("/graphql")) return false;
                     String body = r.request().postData();
@@ -76,6 +77,7 @@ public final class FlutterUi {
                 },
                 action);
         watchPause(page);
+        return response.text();
     }
 
     /**

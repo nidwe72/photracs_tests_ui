@@ -35,15 +35,44 @@ public final class FormGrid {
      * ({@link EntityForm#keepAsPending}).
      */
     public EntityForm add(String childForm) {
-        FlutterUi.click(page.getByTestId(TestIds.gridButton(scope, "add")));
+        FlutterUi.click(addButton());
         return EntityForm.current(page, childForm);
     }
 
-    /** Deletes a saved row (delete icon + confirm) and waits for the backend's answer. */
-    public void deleteRow(Object pk) {
+    /**
+     * The "+" button. Its test ID is not enough: once the GRID has loaded
+     * rows, the clear-filters button next to it can carry the same ID (the
+     * web engine reuses the semantics node and keeps its old identifier;
+     * testing.md T10.4). The button's own text is the tooltip "Add ...".
+     */
+    private Locator addButton() {
+        return page.getByTestId(TestIds.gridButton(scope, "add"))
+                .filter(new Locator.FilterOptions().setHasText(java.util.regex.Pattern.compile("^Add")));
+    }
+
+    /**
+     * Clicks "+" of this GRID and returns the code of the form that opens,
+     * whichever it is (to check that it is the expected one).
+     */
+    public String clickAdd() {
+        FlutterUi.click(addButton());
+        return EntityForm.waitForForm(page, scope.substring(0, scope.indexOf('.')));
+    }
+
+    /** Whether this GRID shows "+". */
+    public boolean hasAdd() {
+        grid().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        return addButton().count() > 0;
+    }
+
+    /**
+     * Deletes a saved row (delete icon + confirm) and waits for the
+     * backend's answer; returns the body of the response.
+     */
+    public String deleteRow(Object pk) {
         FlutterUi.click(page.getByTestId(TestIds.rowAction(scope, pk, "delete")));
         Locator confirm = page.getByTestId(TestIds.DIALOG_CONFIRM);
-        FlutterUi.waitForGraphQl(page, "DeleteGridEntity", () -> FlutterUi.click(confirm));
+        return FlutterUi.waitForGraphQl(page, "DeleteGridEntity", () -> FlutterUi.click(confirm));
     }
 
     /** Indexes of the pending (unsaved) rows, from the cells of {@code column}. */

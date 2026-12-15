@@ -184,6 +184,12 @@ for f in sorted(glob.glob(os.path.join(reports, "TEST-*.xml"))):
         cls = tc.get("classname", "").rsplit(".", 1)[-1]
         meth = (tc.get('name') or '').split('(')[0]
         name = f"{cls}.{meth}" if meth else f"{cls} (setup)"
+        # an invocation of a parameterized test: "walk(View)[3]"; its
+        # artifacts folder adds the display name: "Class.walk[3_cameras]"
+        inv = (tc.get('name') or '').rsplit(')', 1)[-1]
+        if inv.startswith("[") and meth:
+            hits = glob.glob(os.path.join(run_dir, glob.escape(f"{name}{inv[:-1]}_") + "*"))
+            name = os.path.basename(hits[0]) if hits else name + inv
         bad = tc.find("failure") if tc.find("failure") is not None else tc.find("error")
         if bad is not None:
             failed += 1
