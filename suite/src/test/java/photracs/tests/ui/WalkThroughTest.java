@@ -51,7 +51,12 @@ class WalkThroughTest {
             Map.entry("lensProducerForm.toYear", "2001"),
             Map.entry("lensModelForm.year", "2000"),
             Map.entry("lensModelForm.yearTo", "2001"),
-            Map.entry("lensModelForm.focal", "50"),
+            // lens model numbers pass the W8 rules (V0019): the walker picks the first focal kind,
+            // UNIFOCAL, so the "to" fields are hidden and get no hint
+            Map.entry("lensModelForm.focalFrom", "50"),
+            Map.entry("lensModelForm.apertureFrom", "1.4"),
+            Map.entry("lensModelForm.elements", "6"),
+            Map.entry("lensModelForm.groups", "4"),
             Map.entry("lensForm.fromYear", "2000"),
             Map.entry("lensForm.toYear", "2001"),
             // test configuration: a new lens producer needs its company

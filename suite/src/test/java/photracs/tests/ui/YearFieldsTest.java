@@ -82,13 +82,15 @@ class YearFieldsTest {
         Field yearTo = form.field("yearTo");
         assertEquals("2026", form.field("year").value());
 
+        // The form is longer since W8: focusing the note below scrolls yearTo up, so its grid fits
+        FlutterUi.focusInput(page, form.field("note").locator());
         yearTo.openYearGrid();
         FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> yearTo.pickYear(2020));
         assertEquals("Must not be before year.", yearTo.message());
         form.saveBlocked();
 
         yearTo.fill(String.valueOf(Year.now().getValue() + 2));
-        form.field("name").focusAndWaitForCheck();
+        form.field("elements").focusAndWaitForCheck(); // a field on screen below (the form is longer since W8)
         assertEquals(RANGE, yearTo.message());
         form.discard();
     }
