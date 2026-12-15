@@ -31,6 +31,10 @@ public final class TestIds {
     public static String filter(String gridScope, String column) {
         return "filter." + gridScope + "." + column;
     }
+    /** The drag handle on the right border of a column's header. */
+    public static String resize(String gridScope, String column) {
+        return "resize." + gridScope + "." + column;
+    }
 
     public static String form(String form) { return "form." + form; }
     public static String formSave(String form) { return "form." + form + ".save"; }

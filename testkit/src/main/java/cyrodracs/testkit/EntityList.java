@@ -74,9 +74,36 @@ public final class EntityList {
         FlutterUi.waitForGraphQl(page, "ViewData", () -> FlutterUi.click(label));
     }
 
+    /** Clicks into a column filter, so that keys typed next go there. */
+    public void focusFilter(String column) {
+        FlutterUi.focusInput(page, page.getByTestId(TestIds.filter(view, column)));
+    }
+
+    /**
+     * Types into the focused column filter one key at a time, waiting for
+     * the filtered data after each key (slower than the 300 ms debounce);
+     * fails when the filter loses the focus, its text or its cursor.
+     */
+    public void typeSlowly(String column, String text) {
+        GridColumns.typeSlowly(page, view, column, text, "ViewData");
+    }
+
+    /** Width of a column in pixels. */
+    public double columnWidth(String column) {
+        return GridColumns.width(page, view, column);
+    }
+
+    /** Drags the right border of a column by {@code dx} pixels (positive = wider). */
+    public void dragColumnBorder(String column, double dx) {
+        GridColumns.dragBorder(page, view, column, dx);
+    }
+
     public void clearFilters() {
         clickButton("clearFilters", "ViewData");
     }
+
+    /** Clicks the reload button and waits for the data. */
+    public void reload() { clickButton("reload", "ViewData"); }
 
     public void nextPage() { clickButton("page.next", "ViewData"); }
     public void previousPage() { clickButton("page.prev", "ViewData"); }

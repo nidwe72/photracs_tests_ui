@@ -63,8 +63,9 @@ public final class FlutterUi {
     /**
      * Runs {@code action} and waits for the GraphQL response of the named
      * query or mutation (e.g. {@code ViewData}, the query of an entity list;
-     * {@code SaveFormData}, the mutation that saves a form). Returns the
-     * response body, e.g. to read the id of a saved record.
+     * {@code SaveFormData}, the mutation that saves a form), then for the
+     * frames that draw the answer. Returns the response body, e.g. to read
+     * the id of a saved record.
      */
     public static String waitForGraphQl(Page page, String operationName, Runnable action) {
         String query = "query " + operationName;
@@ -76,6 +77,9 @@ public final class FlutterUi {
                     return body != null && (body.contains(query) || body.contains(mutation));
                 },
                 action);
+        // The app draws the answer in the next animation frames; reading
+        // the screen right after the response could still see the old one.
+        nextFrames(page);
         watchPause(page);
         return response.text();
     }
@@ -210,5 +214,52 @@ public final class FlutterUi {
     public static void openListByLabel(Page page, String label) {
         Locator node = page.getByText(label, new Page.GetByTextOptions().setExact(true)).first();
         waitForGraphQl(page, "ViewData", () -> doubleTap(page, node));
+    }
+
+    /** The text input that has the keyboard focus: its test ID (nearest), text and cursor. */
+    public record FocusedInput(String testId, String value, int selectionStart, int selectionEnd) {}
+
+    /**
+     * The focused text input, or null when no text input has the focus.
+     * {@code testId} is the test ID of the nearest element around it.
+     */
+    @SuppressWarnings("unchecked")
+    public static FocusedInput focusedInput(Page page) {
+        Object o = page.evaluate("() => { const a = document.activeElement;"
+                + " if (!a || (a.tagName !== 'INPUT' && a.tagName !== 'TEXTAREA')) return null;"
+                + " const host = a.closest('[flt-semantics-identifier]');"
+                + " return {id: host ? host.getAttribute('flt-semantics-identifier') : null,"
+                + " value: a.value, start: a.selectionStart, end: a.selectionEnd}; }");
+        if (o == null) return null;
+        java.util.Map<String, Object> m = (java.util.Map<String, Object>) o;
+        return new FocusedInput((String) m.get("id"), (String) m.get("value"),
+                ((Number) m.get("start")).intValue(), ((Number) m.get("end")).intValue());
+    }
+
+    /**
+     * Waits until the frames after a data change are drawn, then up to 2 s
+     * until the input with test ID {@code id} has the focus; returns what
+     * is focused then (maybe something else, for the caller's message).
+     */
+    public static FocusedInput waitForFocusedInput(Page page, String id) {
+        nextFrames(page);
+        try {
+            page.waitForFunction("id => { const a = document.activeElement;"
+                    + " return !!a && a.tagName === 'INPUT' && !!a.closest('[flt-semantics-identifier=\"' + id + '\"]'); }",
+                    id, new Page.WaitForFunctionOptions().setTimeout(2000));
+        } catch (com.microsoft.playwright.TimeoutError ignored) {
+            // the caller reports what has the focus instead
+        }
+        return focusedInput(page);
+    }
+
+    /**
+     * Waits until the browser has drawn three more frames: Flutter builds in
+     * animation frames, and the grid shows new rows one frame after it is
+     * built.
+     */
+    public static void nextFrames(Page page) {
+        page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame("
+                + "() => requestAnimationFrame(() => r(true)))))");
     }
 }

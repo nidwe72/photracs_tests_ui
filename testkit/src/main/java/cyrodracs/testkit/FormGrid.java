@@ -75,6 +75,36 @@ public final class FormGrid {
         return FlutterUi.waitForGraphQl(page, "DeleteGridEntity", () -> FlutterUi.click(confirm));
     }
 
+    /** Clicks into a column filter, so that keys typed next go there. */
+    public void focusFilter(String column) {
+        FlutterUi.focusInput(page, page.getByTestId(TestIds.filter(scope, column)));
+    }
+
+    /**
+     * Types into the focused column filter one key at a time, waiting for
+     * the filtered data after each key (slower than the 300 ms debounce);
+     * fails when the filter loses the focus, its text or its cursor.
+     */
+    public void typeSlowly(String column, String text) {
+        GridColumns.typeSlowly(page, scope, column, text, "GridData");
+    }
+
+    /** Width of a column in pixels. */
+    public double columnWidth(String column) {
+        return GridColumns.width(page, scope, column);
+    }
+
+    /** Drags the right border of a column by {@code dx} pixels (positive = wider). */
+    public void dragColumnBorder(String column, double dx) {
+        GridColumns.dragBorder(page, scope, column, dx);
+    }
+
+    /** Clicks the reload button of this GRID and waits for its data. */
+    public void reload() {
+        Locator b = page.getByTestId(TestIds.gridButton(scope, "reload"));
+        FlutterUi.waitForGraphQl(page, "GridData", () -> FlutterUi.click(b));
+    }
+
     /** Indexes of the pending (unsaved) rows, from the cells of {@code column}. */
     public List<String> pendingIds(String column) {
         return FlutterUi.idsMatching(page, "grid." + scope + ".pending.", "." + column);
