@@ -14,6 +14,7 @@ import org.junit.jupiter.api.TestInstance;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * The lens configuration of phase L4a (migration V0013, lenses.md L6.1,
@@ -21,7 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * three tables. Facts from the lens data in the snapshot: model 65
  * "7Artisans AF 10 mm f/2,5" has the lenses 65 (L-Mount …), 66 (Nikon Z),
  * 67 (Sony E); company 156 Leitz, founded 1849, has 5 names, one camera
- * role and one lens role.
+ * role and one lens role. Lens 66 (Nikon Z) is CERTAIN. The enum fields
+ * kind and mountCertainty are dropdowns since V0015 (CW51A W3); the values
+ * changed here are set back.
  */
 @UiTest
 @Order(7)
@@ -41,7 +44,8 @@ class LensFormsTest {
         EntityForm form = models.edit(65, "lensModelForm");
         assertEquals("7Artisans AF 10 mm f/2,5", form.field("name").value());
         assertEquals("7Artisans", form.field("producer").value());
-        assertEquals("FISHEYE", form.field("kind").value(), "the enum is shown read-only");
+        assertEquals("FISHEYE", form.field("kind").value());
+        assertFalse(form.field("kind").isLocked(), "the enum is an editable dropdown (V0015)");
         FormGrid lenses = form.grid("lenses");
         assertEquals(List.of("65", "66", "67"), lenses.rowIds("mount").stream().sorted().toList());
         assertEquals("Sony E", lenses.cellText(67, "mount"));
@@ -50,6 +54,42 @@ class LensFormsTest {
 
     @Test
     @Order(2)
+    void theKindIsChosenFromTheEnumValuesAndSaved(Page page) {
+        EntityList models = EntityList.open(page, "lensModels");
+        models.filter("name", "7Artisans AF 10 mm");
+        EntityForm form = models.edit(65, "lensModelForm");
+        assertEquals(List.of("NORMAL", "WIDE", "TELE", "ZOOM", "MACRO", "FISHEYE", "MIRROR", "CONVERTER",
+                "ENLARGER", "SPECIAL", "OTHER"), form.field("kind").optionTexts());
+        form.field("kind").choose("WIDE");
+        String body = form.save();
+        assertFalse(body.contains("\"errors\""), body);
+        form = EntityList.current(page, "lensModels").edit(65, "lensModelForm");
+        assertEquals("WIDE", form.field("kind").value(), "stored after reopening");
+        form.field("kind").choose("FISHEYE");
+        form.save();
+        EntityList.current(page, "lensModels").filter("name", "");
+    }
+
+    @Test
+    @Order(3)
+    void theMountCertaintyIsChosenFromTheEnumValuesAndSaved(Page page) {
+        EntityList lenses = EntityList.open(page, "lenses");
+        lenses.filter("model.name", "7Artisans AF 10 mm");
+        EntityForm form = lenses.edit(66, "lensForm");
+        assertEquals("CERTAIN", form.field("mountCertainty").value());
+        assertEquals(List.of("CERTAIN", "PARTLY", "UNCLEAR"), form.field("mountCertainty").optionTexts());
+        form.field("mountCertainty").choose("UNCLEAR");
+        String body = form.save();
+        assertFalse(body.contains("\"errors\""), body);
+        form = EntityList.current(page, "lenses").edit(66, "lensForm");
+        assertEquals("UNCLEAR", form.field("mountCertainty").value(), "stored after reopening");
+        form.field("mountCertainty").choose("CERTAIN");
+        form.save();
+        EntityList.current(page, "lenses").filter("model.name", "");
+    }
+
+    @Test
+    @Order(4)
     void theCompanyFormShowsItsNamesAndRoles(Page page) {
         EntityList companies = EntityList.open(page, "companies");
         companies.filter("name", "Leitz");
