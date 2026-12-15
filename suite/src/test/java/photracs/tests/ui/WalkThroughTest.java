@@ -37,14 +37,25 @@ import java.util.Map;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class WalkThroughTest {
 
-    /** Values for fields of the photo app (key form.element); hinted fields are filled even when optional. */
-    static final Map<String, String> HINTS = Map.of(
-            "companyForm.foundedYear", "2000",
-            "lensModelForm.year", "2000",
-            "lensModelForm.focal", "50",
-            "lensForm.fromYear", "2000",
+    /**
+     * Values for fields of the photo app (key form.element); hinted fields are filled even when optional.
+     * The year values pass the app's year rules (V0017, CW51A W7): 1700 .. next year, "to" not before
+     * "from"; every year field gets one, so the walk-through also saves a "to" year.
+     */
+    static final Map<String, String> HINTS = Map.ofEntries(
+            Map.entry("companyForm.foundedYear", "2000"),
+            Map.entry("companyForm.closedYear", "2001"),
+            Map.entry("companyNameForm.fromYear", "2000"),
+            Map.entry("companyNameForm.toYear", "2001"),
+            Map.entry("lensProducerForm.fromYear", "2000"),
+            Map.entry("lensProducerForm.toYear", "2001"),
+            Map.entry("lensModelForm.year", "2000"),
+            Map.entry("lensModelForm.yearTo", "2001"),
+            Map.entry("lensModelForm.focal", "50"),
+            Map.entry("lensForm.fromYear", "2000"),
+            Map.entry("lensForm.toYear", "2001"),
             // test configuration: a new lens producer needs its company
-            "e2eValidityParent.e2eVPCompany", "Agilux Ltd.");
+            Map.entry("e2eValidityParent.e2eVPCompany", "Agilux Ltd."));
 
     /** Checks known to fail, with the CW51A phase that fixes them (KnownGaps keys). */
     static final Map<String, String> KNOWN_GAPS = Map.of(
