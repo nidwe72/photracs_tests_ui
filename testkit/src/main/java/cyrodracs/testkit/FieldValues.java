@@ -12,6 +12,7 @@ import java.util.Map;
  *
  * <p>Defaults: text fields a unique text ({@code walk-<n>}, so a list filter
  * finds the record), numbers 1, year-month the current year's January,
+ * a year picker the current year (typed),
  * choice fields (SELECT, ENTITY_SELECT, searchable selects, RADIO_GROUP)
  * their first option (for a SELECT or RADIO_GROUP bound to an enum: its
  * first constant), check boxes untouched. A type without a default
@@ -58,6 +59,12 @@ public final class FieldValues {
             }
             case "DATE_PICKER__YEAR_MONTH" -> {
                 String v = hint != null ? hint : Year.now() + "-01";
+                field.fill(v);
+                return v;
+            }
+            case "YEAR_PICKER" -> {
+                // typed like a user; the picker's arrows and grid have their own test
+                String v = hint != null ? hint : Year.now().toString();
                 field.fill(v);
                 return v;
             }

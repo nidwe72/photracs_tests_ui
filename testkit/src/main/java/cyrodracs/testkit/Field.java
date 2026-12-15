@@ -202,6 +202,70 @@ public final class Field {
         return text;
     }
 
+    // ── YEAR_PICKER (dataForms.md; test IDs <field>.up/.down/.pick, grid
+    // <field>.years with .prev, .next, .decade and .year.<yyyy>) ──────────
+
+    /**
+     * Clicks ▲ ({@code clicks > 0}) or ▼ of a year picker that many times,
+     * one right after the other with the mouse at the arrow's place (a
+     * locator click takes 100 ms and more, too close to the 300 ms after
+     * which the picker reports its value for the check).
+     */
+    public void stepYear(int clicks) {
+        Locator arrow = page.getByTestId(id + (clicks > 0 ? ".up" : ".down"));
+        arrow.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        FlutterUi.showClick(page, arrow);
+        var box = arrow.boundingBox();
+        double x = box.x + box.width / 2, y = box.y + box.height / 2;
+        for (int i = 0; i < Math.abs(clicks); i++) page.mouse().click(x, y);
+        FlutterUi.watchPause(page);
+    }
+
+    /** Opens the grid of years of a year picker (📅) and returns its decade header, e.g. "2010 – 2019". */
+    public String openYearGrid() {
+        if (page.getByTestId(id + ".years").count() == 0) {
+            FlutterUi.click(page.getByTestId(id + ".pick"));
+            page.getByTestId(id + ".years").waitFor(
+                    new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        }
+        return yearGridDecade();
+    }
+
+    /** The decade header of the open year grid, e.g. "2010 – 2019". */
+    public String yearGridDecade() {
+        return FlutterUi.text(page.getByTestId(id + ".decade").first());
+    }
+
+    /** Whether the grid of years of a year picker is open. */
+    public boolean isYearGridOpen() {
+        FlutterUi.nextFrames(page);
+        return page.getByTestId(id + ".years").count() > 0;
+    }
+
+    /** In the open year grid: ◀ ({@code decades < 0}) or ▶, that many decades. */
+    public String moveYearGrid(int decades) {
+        Locator button = page.getByTestId(id + (decades < 0 ? ".prev" : ".next"));
+        for (int i = 0; i < Math.abs(decades); i++) {
+            String before = yearGridDecade();
+            FlutterUi.click(button);
+            page.waitForCondition(() -> !before.equals(yearGridDecade()));
+        }
+        return yearGridDecade();
+    }
+
+    /**
+     * Picks a year in a year picker's grid: opens the grid, moves to the
+     * year's decade and clicks the year (the grid closes).
+     */
+    public void pickYear(int year) {
+        openYearGrid();
+        int shown = Integer.parseInt(yearGridDecade().substring(0, 4));
+        int target = year - Math.floorMod(year, 10);
+        if (target != shown) moveYearGrid((target - shown) / 10);
+        FlutterUi.click(page.getByTestId(id + ".year." + year));
+        page.waitForCondition(() -> page.getByTestId(id + ".years").count() == 0);
+    }
+
     /** The radio buttons of a RADIO_GROUP (none for other fields). */
     private Locator radios() {
         return root.getByRole(com.microsoft.playwright.options.AriaRole.RADIO);

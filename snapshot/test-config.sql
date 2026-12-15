@@ -421,7 +421,39 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100758, 'Company', NULL, 100756, 'TableColumnHeader'),
 (100759, 'col_from', NULL, 100750, 'TableColumn'),
 (100760, 'fromYear', NULL, 100759, 'TableColumnKey'),
-(100761, 'From', NULL, 100759, 'TableColumnHeader');
+(100761, 'From', NULL, 100759, 'TableColumnHeader'),
+-- Year picker (FC3, dataForms.md; CW51A W6): form e2eYearPicker on lens
+-- models with two YEAR_PICKER elements. The picker has no range of its
+-- own; the year rules of e2eValidity above catch wrong years. The list
+-- E2E Year picker opens the form (UI test YearPickerTest).
+(100800, 'e2eYearPicker', NULL, -1, 'DataForm'),
+(100801, 'e2eYearPicker_entity', 'CAMERA_LENS_MODEL', 100800, 'DataFormEntityType'),
+(100802, 'E2E year picker', NULL, 100800, 'DataFormLabel'),
+(100810, 'e2eYPName', NULL, 100800, 'DataFormElement'),
+(100811, 'e2eYPName_type', 'INPUT_STRING', 100810, 'DataFormElementType'),
+(100812, 'name', NULL, 100810, 'DataBinding'),
+(100815, 'true', NULL, 100810, 'Editable'),
+(100820, 'e2eYPYear', NULL, 100800, 'DataFormElement'),
+(100821, 'e2eYPYear_type', 'YEAR_PICKER', 100820, 'DataFormElementType'),
+(100822, 'year', NULL, 100820, 'DataBinding'),
+(100825, 'true', NULL, 100820, 'Editable'),
+(100826, 'e2eYPYearRule', NULL, 100820, 'ValidityRule'),
+(100827, 'e2eYearInRange', NULL, 100826, 'ValidityExpressionRef'),
+(100830, 'e2eYPYearTo', NULL, 100800, 'DataFormElement'),
+(100831, 'e2eYPYearTo_type', 'YEAR_PICKER', 100830, 'DataFormElementType'),
+(100832, 'yearTo', NULL, 100830, 'DataBinding'),
+(100835, 'true', NULL, 100830, 'Editable'),
+(100836, 'e2eYPYearToRule', NULL, 100830, 'ValidityRule'),
+(100837, 'e2eYearToNotBeforeYear', NULL, 100836, 'ValidityExpressionRef'),
+(100840, 'e2eYearPickerList', NULL, 100100, 'ViewNode'),
+(100841, 'e2eYearPickerList_type', 'ENTITY_LIST', 100840, 'ViewNodeType'),
+(100842, 'E2E Year picker', NULL, 100840, 'ViewNodeLabel'),
+(100843, 'allLensModels', NULL, 100840, 'ViewNodeProviderRef'),
+(100844, 'e2eYearPicker', NULL, 100840, 'ViewNodeDataFormRef'),
+(100845, 'false', NULL, 100840, 'ViewNodeAllowAdd'),
+(100846, 'col_name', NULL, 100840, 'TableColumn'),
+(100847, 'name', NULL, 100846, 'TableColumnKey'),
+(100848, 'Lens model', NULL, 100846, 'TableColumnHeader');
 
 INSERT INTO app_config_object (id, code, enum_value, parent_object_id, type_id)
 SELECT r.id, r.code, r.enum_value,
