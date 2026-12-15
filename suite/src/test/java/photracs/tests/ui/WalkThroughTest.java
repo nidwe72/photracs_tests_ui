@@ -57,15 +57,21 @@ class WalkThroughTest {
             Map.entry("lensModelForm.apertureFrom", "1.4"),
             Map.entry("lensModelForm.elements", "6"),
             Map.entry("lensModelForm.groups", "4"),
+            // the role years (V0020, CW51A W9)
+            Map.entry("cameraRoleForm.fromYear", "2000"),
+            Map.entry("cameraRoleForm.toYear", "2001"),
+            Map.entry("cameraProducer.roleFromYear", "2000"),
+            Map.entry("cameraProducer.roleToYear", "2001"),
             Map.entry("lensForm.fromYear", "2000"),
             Map.entry("lensForm.toYear", "2001"),
             // test configuration: a new lens producer needs its company
             Map.entry("e2eValidityParent.e2eVPCompany", "Agilux Ltd."));
 
-    /** Checks known to fail, with the CW51A phase that fixes them (KnownGaps keys). */
-    static final Map<String, String> KNOWN_GAPS = Map.of(
-            "columns:companyForm.cameraRoles", "until W9: '+' of the camera roles opens the old camera producer form, which has no role years",
-            "columns:cameraProducer.lensMountMappings", "until W9 (proposed, W0 finding): the table shows a comment column, the assignment form has no comment field");
+    /**
+     * Checks known to fail, with the CW51A phase that fixes them (KnownGaps keys). None left since W9
+     * (V0020: the Camera Role form, the comment field of the mount assignment form).
+     */
+    static final Map<String, String> KNOWN_GAPS = Map.of();
 
     private static final ScreenConfig CONFIG = ScreenConfig.load();
     private WalkThrough walk;
