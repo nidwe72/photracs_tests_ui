@@ -46,8 +46,6 @@ class WalkThroughTest {
 
     /** Checks known to fail, with the CW51A phase that fixes them (KnownGaps keys). */
     static final Map<String, String> KNOWN_GAPS = Map.of(
-            "locked:lensModelForm.kind", "until W3: enum shown as locked text, no SELECT of the enum values",
-            "locked:lensForm.mountCertainty", "until W3: enum shown as locked text, no SELECT of the enum values",
             "columns:companyForm.cameraRoles", "until W9: '+' of the camera roles opens the old camera producer form, which has no role years",
             "columns:cameraProducer.lensMountMappings", "until W9 (proposed, W0 finding): the table shows a comment column, the assignment form has no comment field");
 

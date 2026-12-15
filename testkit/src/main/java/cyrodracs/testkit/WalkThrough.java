@@ -76,7 +76,7 @@ public final class WalkThrough {
 
     /**
      * Creates a record with "+", filling only the mandatory fields (and the
-     * hinted ones), saves it, finds it in the list, reopens it and checks
+     * hinted ones and the enum choice fields), saves it, finds it in the list, reopens it and checks
      * the entered values, then deletes it. The total is the same as before.
      */
     public void createReopenDelete(View view) {
@@ -195,12 +195,17 @@ public final class WalkThrough {
         }
     }
 
-    /** Fills the mandatory and hinted fields of an open form; returns element → value shown. */
+    /**
+     * Fills the mandatory and hinted fields of an open form, and every
+     * choice field bound to an enum (it has options from the server), so
+     * enum dropdowns and radio groups are saved and checked after
+     * reopening; returns element → value shown.
+     */
     private Map<String, String> fill(EntityForm editor, Form form, Set<String> skip) {
         Map<String, String> entered = new LinkedHashMap<>();
         for (Element e : form.elements()) {
             if (e.isGrid() || !e.editable() || e.hasVisibilityRule() || skip.contains(e.code())) continue;
-            if (!e.mandatory() && !values.hasHint(form.code(), e.code())) continue;
+            if (!e.mandatory() && !values.hasHint(form.code(), e.code()) && e.options().isEmpty()) continue;
             String v = values.fill(editor, e);
             if (v != null) entered.put(e.code(), v);
         }

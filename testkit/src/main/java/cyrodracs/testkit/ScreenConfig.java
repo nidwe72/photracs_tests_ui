@@ -28,11 +28,14 @@ public final class ScreenConfig {
         @Override public String toString() { return code; }
     }
 
-    /** A DataFormElement. */
+    /**
+     * A DataFormElement. {@code options}: the values a SELECT or RADIO_GROUP
+     * bound to an enum offers (the enum's constants, from the server).
+     */
     public record Element(String code, String type, String dataBinding, boolean mandatory,
                           boolean editable, boolean allowAdd, String dataFormRef,
                           String parentReference, boolean hasVisibilityRule,
-                          boolean hasEditabilityRule, List<Column> columns) {
+                          boolean hasEditabilityRule, List<Column> columns, List<String> options) {
         public boolean isGrid() { return "GRID".equals(type); }
         /** Bound to an attribute of the form's own entity (no dot), so the user is meant to set it. */
         public boolean hasOwnBinding() { return dataBinding != null && !dataBinding.contains("."); }
@@ -70,7 +73,7 @@ public final class ScreenConfig {
         JsonObject config = GraphQl.query("{ appConfig { viewTree { " + children + " } "
                 + "dataForms { code entity elements { code type dataBinding mandatory editable allowAdd "
                 + "dataFormRef parentReference visibilityRule { __typename } editabilityRule { __typename } "
-                + "tableColumns { key } } } } }", Map.of()).getAsJsonObject("appConfig");
+                + "tableColumns { key } options } } } }", Map.of()).getAsJsonObject("appConfig");
         List<View> views = new ArrayList<>();
         collectViews(config.getAsJsonArray("viewTree"), views);
         Map<String, Form> forms = new LinkedHashMap<>();
@@ -83,7 +86,7 @@ public final class ScreenConfig {
                         bool(x, "mandatory"), bool(x, "editable"), bool(x, "allowAdd"),
                         str(x, "dataFormRef"), str(x, "parentReference"),
                         present(x, "visibilityRule"), present(x, "editabilityRule"),
-                        columns(x.getAsJsonArray("tableColumns"))));
+                        columns(x.getAsJsonArray("tableColumns")), strings(x.getAsJsonArray("options"))));
             }
             forms.put(str(o, "code"), new Form(str(o, "code"), str(o, "entity"), List.copyOf(elements)));
         }
@@ -103,6 +106,12 @@ public final class ScreenConfig {
     private static List<Column> columns(JsonArray a) {
         List<Column> out = new ArrayList<>();
         if (a != null) a.forEach(c -> out.add(new Column(str(c.getAsJsonObject(), "key"))));
+        return List.copyOf(out);
+    }
+
+    private static List<String> strings(JsonArray a) {
+        List<String> out = new ArrayList<>();
+        if (a != null) a.forEach(v -> out.add(v.getAsString()));
         return List.copyOf(out);
     }
 

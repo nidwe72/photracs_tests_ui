@@ -13,7 +13,8 @@ import java.util.Map;
  * <p>Defaults: text fields a unique text ({@code walk-<n>}, so a list filter
  * finds the record), numbers 1, year-month the current year's January,
  * choice fields (SELECT, ENTITY_SELECT, searchable selects, RADIO_GROUP)
- * their first option, check boxes untouched. A type without a default
+ * their first option (for a SELECT or RADIO_GROUP bound to an enum: its
+ * first constant), check boxes untouched. A type without a default
  * fails, so a new element type is noticed here.
  */
 public final class FieldValues {
