@@ -69,6 +69,28 @@ public final class Field {
         return lines.isEmpty() ? "" : lines.get(lines.size() - 1);
     }
 
+    /**
+     * The message under the field (validity.md VR7.2: the message place
+     * {@code <field>.invalid} is always there, but the web page drops its
+     * node while it is empty), "" when there is none.
+     */
+    public String message() {
+        // An empty message place has no semantics node on the web
+        root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        FlutterUi.nextFrames(page);
+        Locator place = page.getByTestId(id + ".invalid");
+        return place.count() == 0 ? "" : FlutterUi.text(place.first());
+    }
+
+    /**
+     * Clicks into this field's text input, so the focus leaves the field
+     * that had it, and waits for the check call that leaving a changed
+     * field starts (validity.md VR7.1).
+     */
+    public void focusAndWaitForCheck() {
+        FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> FlutterUi.focusInput(page, root));
+    }
+
     /** Whether the field is shown locked (not editable); {@link #value} reads its text then. */
     public boolean isLocked() {
         root.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));

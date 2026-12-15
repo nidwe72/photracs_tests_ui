@@ -272,11 +272,16 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100430, 'mount.name', NULL, 100429, 'TableColumnKey'),
 (100431, 'Mount', NULL, 100429, 'TableColumnHeader'),
 -- Validity rules (FC1, validity.md): form e2eValidity on lens models. A year
--- range rule with its own message (a class), a cross-field rule with the
+-- range rule with its own message (a class), a rule on a dropdown (kind
+-- OTHER fails), a cross-field rule with the
 -- standard text (a snippet), a mandatory 'focal to' shown only for zooms,
 -- a locked field with a rule that always fails, and a field whose rule and
 -- visibility rule crash or give no answer for chosen values. The lens
--- producer form e2eValidityParent has a table of lens models (pending rows).
+-- producer form e2eValidityParent has a table of lens models (pending rows);
+-- the year rule also reads the row's producer (VR2.3: a row of an unsaved
+-- producer passes on its Submit and is named on the producer's Save). The
+-- lists E2E Validity and E2E Validity producers open the two forms (UI tests,
+-- CW51A W5b).
 (100500, 'e2eValidity', NULL, -1, 'DataForm'),
 (100501, 'e2eValidity_entity', 'CAMERA_LENS_MODEL', 100500, 'DataFormEntityType'),
 (100502, 'E2E validity', NULL, 100500, 'DataFormLabel'),
@@ -288,6 +293,8 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100521, 'e2eVKind_type', 'SELECT', 100520, 'DataFormElementType'),
 (100522, 'kind', NULL, 100520, 'DataBinding'),
 (100525, 'true', NULL, 100520, 'Editable'),
+(100526, 'e2eVKindRule', NULL, 100520, 'ValidityRule'),
+(100527, 'e2eKindNotOther', NULL, 100526, 'ValidityExpressionRef'),
 (100530, 'e2eVYear', NULL, 100500, 'DataFormElement'),
 (100531, 'e2eVYear_type', 'INPUT_NUMBER', 100530, 'DataFormElementType'),
 (100532, 'year', NULL, 100530, 'DataBinding'),
@@ -333,8 +340,8 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100600, 'e2eYearInRange', NULL, -1, 'Expression'),
 (100601, 'INJECTABLE_CLASS', 'INJECTABLE_CLASS', 100600, 'ExpressionType'),
 (100602, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100600, 'InjectableBaseClass'),
-(100603, '@Override public void execute() { CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); Integer y = m == null ? null : m.getYear(); setResult(y == null || (y.intValue() >= 1700 && y.intValue() <= 2100)); } @Override public String getMessage() { return "Year must be between 1700 and 2100."; }', NULL, 100600, 'ExpressionBody'),
-(100604, 'Test: year empty or 1700..2100, with its own message', NULL, 100600, 'ExpressionDescription'),
+(100603, 'private String message; @Override public void execute() { CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); Integer y = m == null ? null : m.getYear(); if (y == null) { setResult(true); return; } if (y.intValue() < 1700 || y.intValue() > 2100) { message = "Year must be between 1700 and 2100."; setResult(false); return; } sciens.cyrodracs.camera.CameraLensProducer p = m.getProducer(); Integer from = p == null ? null : p.getFromYear(); message = "Year must not be before the producer''s first year " + from + "."; setResult(from == null || y.intValue() >= from.intValue()); } @Override public String getMessage() { return message; }', NULL, 100600, 'ExpressionBody'),
+(100604, 'Test: year empty or 1700..2100 and not before the producer''s first year (a missing producer is fine), with its own message', NULL, 100600, 'ExpressionDescription'),
 (100610, 'e2eYearToNotBeforeYear', NULL, -1, 'Expression'),
 (100611, 'INJECTABLE_SNIPPET', 'INJECTABLE_SNIPPET', 100610, 'ExpressionType'),
 (100612, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100610, 'InjectableBaseClass'),
@@ -370,8 +377,19 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100672, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100670, 'InjectableBaseClass'),
 (100673, 'CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); String n = m == null ? null : m.getName(); if (n != null && n.startsWith("visCrash")) throw new IllegalStateException("visibility crashed"); if (n != null && n.startsWith("visNone")) return; setResult(true);', NULL, 100670, 'ExpressionBody'),
 (100674, 'Test: visibility crashes or gives no answer for chosen names', NULL, 100670, 'ExpressionDescription'),
+(100680, 'e2eKindNotOther', NULL, -1, 'Expression'),
+(100681, 'INJECTABLE_CLASS', 'INJECTABLE_CLASS', 100680, 'ExpressionType'),
+(100682, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100680, 'InjectableBaseClass'),
+(100683, '@Override public void execute() { CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); setResult(m == null || m.getKind() != CameraLensKind.OTHER); } @Override public String getMessage() { return "Kind OTHER is not allowed here."; }', NULL, 100680, 'ExpressionBody'),
+(100684, 'Test: a picked value with a message (kind OTHER fails)', NULL, 100680, 'ExpressionDescription'),
 (100700, 'e2eValidityParent', NULL, -1, 'DataForm'),
 (100701, 'e2eValidityParent_entity', 'CAMERA_LENS_PRODUCER', 100700, 'DataFormEntityType'),
+(100702, 'e2eVPCompany', NULL, 100700, 'DataFormElement'),
+(100703, 'e2eVPCompany_type', 'ENTITY_SELECT', 100702, 'DataFormElementType'),
+(100704, 'company', NULL, 100702, 'DataBinding'),
+(100705, 'allCompanies', NULL, 100702, 'EntityProviderRef'),
+(100706, 'companyName', NULL, 100702, 'EntityRendererRef'),
+(100707, 'true', NULL, 100702, 'Editable'),
 (100710, 'e2eVPFromYear', NULL, 100700, 'DataFormElement'),
 (100711, 'e2eVPFromYear_type', 'INPUT_NUMBER', 100710, 'DataFormElementType'),
 (100712, 'fromYear', NULL, 100710, 'DataBinding'),
@@ -383,7 +401,27 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100724, 'true', NULL, 100720, 'Editable'),
 (100725, 'col_name', NULL, 100720, 'GridTableColumn'),
 (100726, 'name', NULL, 100725, 'GridTableColumnKey'),
-(100727, 'Name', NULL, 100725, 'GridTableColumnHeader');
+(100727, 'Name', NULL, 100725, 'GridTableColumnHeader'),
+(100740, 'e2eValidityList', NULL, 100100, 'ViewNode'),
+(100741, 'e2eValidityList_type', 'ENTITY_LIST', 100740, 'ViewNodeType'),
+(100742, 'E2E Validity', NULL, 100740, 'ViewNodeLabel'),
+(100743, 'allLensModels', NULL, 100740, 'ViewNodeProviderRef'),
+(100744, 'e2eValidity', NULL, 100740, 'ViewNodeDataFormRef'),
+(100745, 'false', NULL, 100740, 'ViewNodeAllowAdd'),
+(100746, 'col_name', NULL, 100740, 'TableColumn'),
+(100747, 'name', NULL, 100746, 'TableColumnKey'),
+(100748, 'Lens model', NULL, 100746, 'TableColumnHeader'),
+(100750, 'e2eValidityParentList', NULL, 100100, 'ViewNode'),
+(100751, 'e2eValidityParentList_type', 'ENTITY_LIST', 100750, 'ViewNodeType'),
+(100752, 'E2E Validity producers', NULL, 100750, 'ViewNodeLabel'),
+(100753, 'allLensProducers', NULL, 100750, 'ViewNodeProviderRef'),
+(100754, 'e2eValidityParent', NULL, 100750, 'ViewNodeDataFormRef'),
+(100756, 'col_company', NULL, 100750, 'TableColumn'),
+(100757, 'company.name', NULL, 100756, 'TableColumnKey'),
+(100758, 'Company', NULL, 100756, 'TableColumnHeader'),
+(100759, 'col_from', NULL, 100750, 'TableColumn'),
+(100760, 'fromYear', NULL, 100759, 'TableColumnKey'),
+(100761, 'From', NULL, 100759, 'TableColumnHeader');
 
 INSERT INTO app_config_object (id, code, enum_value, parent_object_id, type_id)
 SELECT r.id, r.code, r.enum_value,

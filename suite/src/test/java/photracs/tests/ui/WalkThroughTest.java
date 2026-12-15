@@ -28,7 +28,7 @@ import java.util.Map;
  * <p>The test configuration's views (ids >= 100000, snapshot/test-config.sql)
  * are walked too: they are part of the menu of the test database and add
  * field types the app's own forms do not have (TEXTAREA, SELECT,
- * year-month, a dotted binding). Tables of forms that no list opens
+ * year-month, a dotted binding, validity rules). Tables of forms that no list opens
  * (the test forms e2eParentForm, e2eMountForm, e2eMappingForm) are not
  * walked; the class ParentChildTest and the backend tests cover them.
  */
@@ -42,7 +42,9 @@ class WalkThroughTest {
             "companyForm.foundedYear", "2000",
             "lensModelForm.year", "2000",
             "lensModelForm.focal", "50",
-            "lensForm.fromYear", "2000");
+            "lensForm.fromYear", "2000",
+            // test configuration: a new lens producer needs its company
+            "e2eValidityParent.e2eVPCompany", "Agilux Ltd.");
 
     /** Checks known to fail, with the CW51A phase that fixes them (KnownGaps keys). */
     static final Map<String, String> KNOWN_GAPS = Map.of(

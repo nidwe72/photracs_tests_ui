@@ -68,6 +68,47 @@ public final class EntityForm {
     }
 
     /**
+     * Clicks the save button when the check is expected to block it
+     * (validity.md VR7.3): waits for the check call and fails if a save
+     * request follows.
+     */
+    public void saveBlocked() {
+        java.util.List<String> saves = new java.util.ArrayList<>();
+        java.util.function.Consumer<com.microsoft.playwright.Request> watch = r -> {
+            String body = r.postData();
+            if (r.url().endsWith("/graphql") && body != null && body.contains("SaveFormData")) saves.add(body);
+        };
+        page.onRequest(watch);
+        try {
+            Locator save = page.getByTestId(TestIds.formSave(form));
+            FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> FlutterUi.click(save));
+            FlutterUi.nextFrames(page);
+            page.waitForTimeout(200);
+            if (!saves.isEmpty()) throw new AssertionError(form + ": saved although the check gave a message: " + saves);
+        } finally {
+            page.offRequest(watch);
+        }
+    }
+
+    /** The text under the save button (a save error, or why Save was refused), "" when none. */
+    public String result() {
+        Locator r = page.getByTestId(TestIds.form(form) + ".result");
+        if (r.count() == 0) return "";
+        // Selectable text: its text is in the aria-label on the web
+        String t = r.first().textContent();
+        if (t == null || t.isBlank()) t = r.first().getAttribute("aria-label");
+        Locator labelled = r.first().locator("[aria-label]");
+        if ((t == null || t.isBlank()) && labelled.count() > 0) t = labelled.first().getAttribute("aria-label");
+        return t == null ? "" : t.strip();
+    }
+
+    /** Goes back to the list and discards the unsaved changes (confirm dialog). */
+    public void discard() {
+        back(0);
+        FlutterUi.click(page.getByTestId(TestIds.DIALOG_CONFIRM));
+    }
+
+    /**
      * Saves a child form whose parent has no id yet: nothing reaches the
      * backend, the row is kept as pending in the parent's GRID, and the
      * parent form comes back.
