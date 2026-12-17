@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * pickers with validity rules, year 1700 .. next year and a "to" year not
  * before its "from" year. Facts from the snapshot: company 156 Leitz,
  * founded 1849, not closed; lens model 65 "7Artisans AF 10 mm f/2,5",
- * year 2026, no year to. Nothing is saved: every test leaves its form with
+ * from earliest 2026, no to years (the dating block of lens model update
+ * A2c replaced year and yearTo). Nothing is saved: every test leaves its form with
  * Discard.
  */
 @UiTest
@@ -73,20 +74,20 @@ class YearFieldsTest {
 
     @Test
     @Order(2)
-    void aLensModelYearToBeforeItsYearShowsItsMessage(Page page) {
+    void aLensModelToLatestBeforeItsFromEarliestShowsItsMessage(Page page) {
         EntityList models = EntityList.open(page, "lensModels");
         models.filter("name", "7Artisans AF 10 mm");
         String[] code = new String[1];
         FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> code[0] = models.edit(65, "lensModelForm").code());
         EntityForm form = EntityForm.current(page, code[0]);
-        Field yearTo = form.field("yearTo");
-        assertEquals("2026", form.field("year").value());
+        Field yearTo = form.field("toLatest");
+        assertEquals("2026", form.field("fromEarliest").value());
 
-        // The form is longer since W8: focusing the note below scrolls yearTo up, so its grid fits
+        // The form is longer since W8: focusing the note below scrolls toLatest up, so its grid fits
         FlutterUi.focusInput(page, form.field("note").locator());
         yearTo.openYearGrid();
         FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> yearTo.pickYear(2020));
-        assertEquals("Must not be before year.", yearTo.message());
+        assertEquals("Must not be before fromEarliest.", yearTo.message());
         form.saveBlocked();
 
         yearTo.fill(String.valueOf(Year.now().getValue() + 2));

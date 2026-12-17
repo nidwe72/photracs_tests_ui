@@ -94,6 +94,7 @@ class LensModelFocalKindTest {
         form.field("producer").choose("7Artisans");
         form.field("name").fill(name);
         chooseKind(page, form, kind);
+        form.field("datingCertainty").choose("UNKNOWN"); // mandatory since V0028 (A2c); a new form starts empty
         return form;
     }
 

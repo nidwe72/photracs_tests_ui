@@ -281,7 +281,8 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 -- the year rule also reads the row's producer (VR2.3: a row of an unsaved
 -- producer passes on its Submit and is named on the producer's Save). The
 -- lists E2E Validity and E2E Validity producers open the two forms (UI tests,
--- CW51A W5b).
+-- CW51A W5b). The two year fields bind the model's fromEarliest and toLatest
+-- (lens model update A2c; year and yearTo before).
 (100500, 'e2eValidity', NULL, -1, 'DataForm'),
 (100501, 'e2eValidity_entity', 'CAMERA_LENS_MODEL', 100500, 'DataFormEntityType'),
 (100502, 'E2E validity', NULL, 100500, 'DataFormLabel'),
@@ -297,13 +298,13 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100527, 'e2eKindNotOther', NULL, 100526, 'ValidityExpressionRef'),
 (100530, 'e2eVYear', NULL, 100500, 'DataFormElement'),
 (100531, 'e2eVYear_type', 'INPUT_NUMBER', 100530, 'DataFormElementType'),
-(100532, 'year', NULL, 100530, 'DataBinding'),
+(100532, 'fromEarliest', NULL, 100530, 'DataBinding'),
 (100535, 'true', NULL, 100530, 'Editable'),
 (100536, 'e2eVYearRule', NULL, 100530, 'ValidityRule'),
 (100537, 'e2eYearInRange', NULL, 100536, 'ValidityExpressionRef'),
 (100540, 'e2eVYearTo', NULL, 100500, 'DataFormElement'),
 (100541, 'e2eVYearTo_type', 'INPUT_NUMBER', 100540, 'DataFormElementType'),
-(100542, 'yearTo', NULL, 100540, 'DataBinding'),
+(100542, 'toLatest', NULL, 100540, 'DataBinding'),
 (100545, 'true', NULL, 100540, 'Editable'),
 (100546, 'e2eVYearToRule', NULL, 100540, 'ValidityRule'),
 (100547, 'e2eYearToNotBeforeYear', NULL, 100546, 'ValidityExpressionRef'),
@@ -340,13 +341,13 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100600, 'e2eYearInRange', NULL, -1, 'Expression'),
 (100601, 'INJECTABLE_CLASS', 'INJECTABLE_CLASS', 100600, 'ExpressionType'),
 (100602, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100600, 'InjectableBaseClass'),
-(100603, 'private String message; @Override public void execute() { CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); Integer y = m == null ? null : m.getYear(); if (y == null) { setResult(true); return; } if (y.intValue() < 1700 || y.intValue() > 2100) { message = "Year must be between 1700 and 2100."; setResult(false); return; } sciens.cyrodracs.camera.CameraLensProducer p = m.getProducer(); Integer from = p == null ? null : p.getFromYear(); message = "Year must not be before the producer''s first year " + from + "."; setResult(from == null || y.intValue() >= from.intValue()); } @Override public String getMessage() { return message; }', NULL, 100600, 'ExpressionBody'),
-(100604, 'Test: year empty or 1700..2100 and not before the producer''s first year (a missing producer is fine), with its own message', NULL, 100600, 'ExpressionDescription'),
+(100603, 'private String message; @Override public void execute() { CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); Integer y = m == null ? null : m.getFromEarliest(); if (y == null) { setResult(true); return; } if (y.intValue() < 1700 || y.intValue() > 2100) { message = "Year must be between 1700 and 2100."; setResult(false); return; } sciens.cyrodracs.camera.CameraLensProducer p = m.getProducer(); Integer from = p == null ? null : p.getFromYear(); message = "Year must not be before the producer''s first year " + from + "."; setResult(from == null || y.intValue() >= from.intValue()); } @Override public String getMessage() { return message; }', NULL, 100600, 'ExpressionBody'),
+(100604, 'Test: fromEarliest empty or 1700..2100 and not before the producer''s first year (a missing producer is fine), with its own message', NULL, 100600, 'ExpressionDescription'),
 (100610, 'e2eYearToNotBeforeYear', NULL, -1, 'Expression'),
 (100611, 'INJECTABLE_SNIPPET', 'INJECTABLE_SNIPPET', 100610, 'ExpressionType'),
 (100612, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100610, 'InjectableBaseClass'),
-(100613, 'CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); setResult(m == null || m.getYear() == null || m.getYearTo() == null || m.getYearTo().intValue() >= m.getYear().intValue());', NULL, 100610, 'ExpressionBody'),
-(100614, 'Test: year to not before year (a snippet: standard text)', NULL, 100610, 'ExpressionDescription'),
+(100613, 'CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); setResult(m == null || m.getFromEarliest() == null || m.getToLatest() == null || m.getToLatest().intValue() >= m.getFromEarliest().intValue());', NULL, 100610, 'ExpressionBody'),
+(100614, 'Test: toLatest not before fromEarliest (a snippet: standard text)', NULL, 100610, 'ExpressionDescription'),
 (100620, 'e2eFocalToNotBelowFrom', NULL, -1, 'Expression'),
 (100621, 'INJECTABLE_SNIPPET', 'INJECTABLE_SNIPPET', 100620, 'ExpressionType'),
 (100622, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100620, 'InjectableBaseClass'),
@@ -425,7 +426,8 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 -- Year picker (FC3, dataForms.md; CW51A W6): form e2eYearPicker on lens
 -- models with two YEAR_PICKER elements. The picker has no range of its
 -- own; the year rules of e2eValidity above catch wrong years. The list
--- E2E Year picker opens the form (UI test YearPickerTest).
+-- E2E Year picker opens the form (UI test YearPickerTest). The two pickers
+-- bind fromEarliest and toLatest (lens model update A2c; year and yearTo before).
 (100800, 'e2eYearPicker', NULL, -1, 'DataForm'),
 (100801, 'e2eYearPicker_entity', 'CAMERA_LENS_MODEL', 100800, 'DataFormEntityType'),
 (100802, 'E2E year picker', NULL, 100800, 'DataFormLabel'),
@@ -435,13 +437,13 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100815, 'true', NULL, 100810, 'Editable'),
 (100820, 'e2eYPYear', NULL, 100800, 'DataFormElement'),
 (100821, 'e2eYPYear_type', 'YEAR_PICKER', 100820, 'DataFormElementType'),
-(100822, 'year', NULL, 100820, 'DataBinding'),
+(100822, 'fromEarliest', NULL, 100820, 'DataBinding'),
 (100825, 'true', NULL, 100820, 'Editable'),
 (100826, 'e2eYPYearRule', NULL, 100820, 'ValidityRule'),
 (100827, 'e2eYearInRange', NULL, 100826, 'ValidityExpressionRef'),
 (100830, 'e2eYPYearTo', NULL, 100800, 'DataFormElement'),
 (100831, 'e2eYPYearTo_type', 'YEAR_PICKER', 100830, 'DataFormElementType'),
-(100832, 'yearTo', NULL, 100830, 'DataBinding'),
+(100832, 'toLatest', NULL, 100830, 'DataBinding'),
 (100835, 'true', NULL, 100830, 'Editable'),
 (100836, 'e2eYPYearToRule', NULL, 100830, 'ValidityRule'),
 (100837, 'e2eYearToNotBeforeYear', NULL, 100836, 'ValidityExpressionRef'),
@@ -453,7 +455,12 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100845, 'false', NULL, 100840, 'ViewNodeAllowAdd'),
 (100846, 'col_name', NULL, 100840, 'TableColumn'),
 (100847, 'name', NULL, 100846, 'TableColumnKey'),
-(100848, 'Lens model', NULL, 100846, 'TableColumnHeader');
+(100848, 'Lens model', NULL, 100846, 'TableColumnHeader'),
+-- a yes/no column (UI test BooleanCellsTest; the app's lens model list lost
+-- its Doubtful column in lens model update A2c)
+(100849, 'col_milestone', NULL, 100840, 'TableColumn'),
+(100850, 'milestone', NULL, 100849, 'TableColumnKey'),
+(100851, 'Milestone', NULL, 100849, 'TableColumnHeader');
 
 INSERT INTO app_config_object (id, code, enum_value, parent_object_id, type_id)
 SELECT r.id, r.code, r.enum_value,

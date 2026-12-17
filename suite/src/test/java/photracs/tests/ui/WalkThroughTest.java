@@ -49,8 +49,12 @@ class WalkThroughTest {
             Map.entry("companyNameForm.toYear", "2001"),
             Map.entry("lensProducerForm.fromYear", "2000"),
             Map.entry("lensProducerForm.toYear", "2001"),
-            Map.entry("lensModelForm.year", "2000"),
-            Map.entry("lensModelForm.yearTo", "2001"),
+            // the dating block (V0028, lens model update A2c); datingCertainty is mandatory (first option)
+            Map.entry("lensModelForm.fromEarliest", "2000"),
+            Map.entry("lensModelForm.fromLatest", "2001"),
+            Map.entry("lensModelForm.toEarliest", "2002"),
+            Map.entry("lensModelForm.toLatest", "2003"),
+            Map.entry("lensModelForm.datingReason", "walk-through dating reason"),
             // lens model numbers pass the W8 rules (V0019): the walker picks the first focal kind,
             // UNIFOCAL, so the "to" fields are hidden and get no hint
             Map.entry("lensModelForm.focalFrom", "50"),
