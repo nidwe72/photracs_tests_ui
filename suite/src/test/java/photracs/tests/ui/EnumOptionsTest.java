@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * RADIO_GROUP e2eCertainty (CameraLens.mountCertainty, list E2E Lenses)
  * and the SELECT e2eSegment (Camera.photoEquipmentMarketSegment, list E2E
  * Fields). Facts from the snapshot: lens 67 (7Artisans AF 10 mm, Sony E)
- * is CERTAIN; camera 214 Nikon F2S has no segment. The changed lens is
+ * is SURE (CERTAIN before V0026); camera 214 Nikon F2S has no segment. The changed lens is
  * set back at the end.
  */
 @UiTest
@@ -41,17 +41,17 @@ class EnumOptionsTest {
         EntityList lenses = EntityList.open(page, "e2eLensesList");
         lenses.filter("model.name", "7Artisans AF 10 mm");
         EntityForm form = lenses.edit(67, "e2eLensFields");
-        assertEquals(List.of("CERTAIN", "PARTLY", "UNCLEAR"), form.field("e2eCertainty").radioTexts());
-        assertEquals("CERTAIN", form.field("e2eCertainty").value());
+        assertEquals(List.of("SURE", "PROBABLE", "GUESSED", "UNKNOWN"), form.field("e2eCertainty").radioTexts());
+        assertEquals("SURE", form.field("e2eCertainty").value());
 
-        form.field("e2eCertainty").choose("PARTLY");
+        form.field("e2eCertainty").choose("PROBABLE");
         String body = form.save();
         assertFalse(body.contains("\"errors\""), body);
         lenses = EntityList.current(page, "e2eLensesList");
         form = lenses.edit(67, "e2eLensFields");
-        assertEquals("PARTLY", form.field("e2eCertainty").value(), "stored after reopening");
+        assertEquals("PROBABLE", form.field("e2eCertainty").value(), "stored after reopening");
 
-        form.field("e2eCertainty").choose("CERTAIN");
+        form.field("e2eCertainty").choose("SURE");
         form.save();
         EntityList.current(page, "e2eLensesList").filter("model.name", "");
     }

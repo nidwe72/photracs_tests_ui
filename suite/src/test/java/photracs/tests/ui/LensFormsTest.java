@@ -22,11 +22,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * three tables. Facts from the lens data in the snapshot: model 65
  * "7Artisans AF 10 mm f/2,5" has the lenses 65 (L-Mount …), 66 (Nikon Z),
  * 67 (Sony E); company 156 Leitz, founded 1849, has 5 names, one camera
- * role and one lens role. Lens 66 (Nikon Z) is CERTAIN. The enum fields
+ * role and one lens role. Lens 66 (Nikon Z) is SURE (CERTAIN before V0026). The enum fields
  * kind and mountCertainty are dropdowns since V0015 (CW51A W3); the values
  * changed here are set back. Since V0025 (lens model update A1b) the lens
  * form has the mandatory application area and the mount form the kind,
- * flange and years (mount 1 M42: THREAD, 45.46 mm, from 1949).
+ * flange and years (mount 1 M42: THREAD, 45.46 mm, from 1949). Since V0026
+ * (A2a) mountCertainty is a mandatory dropdown over Certainty.
  */
 @UiTest
 @Order(7)
@@ -78,14 +79,14 @@ class LensFormsTest {
         EntityList lenses = EntityList.open(page, "lenses");
         lenses.filter("model.name", "7Artisans AF 10 mm");
         EntityForm form = lenses.edit(66, "lensForm");
-        assertEquals("CERTAIN", form.field("mountCertainty").value());
-        assertEquals(List.of("CERTAIN", "PARTLY", "UNCLEAR"), form.field("mountCertainty").optionTexts());
-        form.field("mountCertainty").choose("UNCLEAR");
+        assertEquals("SURE", form.field("mountCertainty").value());
+        assertEquals(List.of("SURE", "PROBABLE", "GUESSED", "UNKNOWN"), form.field("mountCertainty").optionTexts());
+        form.field("mountCertainty").choose("GUESSED");
         String body = form.save();
         assertFalse(body.contains("\"errors\""), body);
         form = EntityList.current(page, "lenses").edit(66, "lensForm");
-        assertEquals("UNCLEAR", form.field("mountCertainty").value(), "stored after reopening");
-        form.field("mountCertainty").choose("CERTAIN");
+        assertEquals("GUESSED", form.field("mountCertainty").value(), "stored after reopening");
+        form.field("mountCertainty").choose("SURE");
         form.save();
         EntityList.current(page, "lenses").filter("model.name", "");
     }
