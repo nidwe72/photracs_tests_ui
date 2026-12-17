@@ -72,6 +72,11 @@ class WalkThroughTest {
             // the mount years (V0025, lens model update A1b)
             Map.entry("cameraLensMount.fromYear", "2000"),
             Map.entry("cameraLensMount.toYear", "2001"),
+            // the shutter screens (V0037, lens model update A4b)
+            Map.entry("lensShutterForm.fromYear", "2000"),
+            Map.entry("lensShutterForm.toYear", "2001"),
+            Map.entry("shutterProducerForm.fromYear", "2000"),
+            Map.entry("shutterProducerForm.toYear", "2001"),
             // test configuration: a new lens producer needs its company
             Map.entry("e2eValidityParent.e2eVPCompany", "Agilux Ltd."));
 
@@ -102,6 +107,9 @@ class WalkThroughTest {
         return CONFIG.grids().stream()
                 .filter(g -> g.element().allowAdd() && g.element().dataFormRef() != null)
                 .filter(g -> CONFIG.listOpening(g.form().code()).isPresent())
+                // a table a visibility rule may hide is not walked: the lens form's option table shows only for
+                // a lens on a Shutter mount (V0037), and the first lens of the list is not one; ShutterScreensTest
+                .filter(g -> !g.element().hasVisibilityRule())
                 .toList();
     }
 

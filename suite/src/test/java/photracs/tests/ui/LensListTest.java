@@ -52,10 +52,10 @@ class LensListTest {
         List<String> views = FlutterUi.idsMatching(page, "menu.", "");
         assertEquals(List.of(
                 "grpLenses", "lenses", "lensModels",
-                "grpMounts", "cameraLensMounts", "lensMountMappings",
+                "grpMounts", "cameraLensMounts", "lensMountMappings", "lensShutters", // Shutters since A4b (V0037)
                 "grpCompanies", "companies", "cameraProducers",
                 "grpCameras", "cameras", "Nikon", "Minolta", "chinonCameras"),
-                views.subList(0, 14), views.toString());
+                views.subList(0, 15), views.toString());
     }
 
     @Test
@@ -91,7 +91,9 @@ class LensListTest {
         assertEquals(MODEL, form.field("model").value(), "read-only text through the version");
         assertEquals("Astro-Berlin", form.field("company").value());
         // required: the generation of the chosen mount (the "unknown" one of V0030)
-        form.field("mount").choose("M42 (Zeiss Ikon)", "m42");
+        // the mount's evaluation also decides the option table (A4b, V0037): wait for it, else its answer
+        // can arrive while the next fields are filled
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> form.field("mount").choose("M42 (Zeiss Ikon)", "m42"));
         form.field("generation").choose("unknown");
         form.field("applicationArea").choose("CAMERA"); // mandatory since V0025 (A1b); a new form starts empty
         form.field("mountCertainty").choose("PROBABLE"); // mandatory since V0026 (A2a)
