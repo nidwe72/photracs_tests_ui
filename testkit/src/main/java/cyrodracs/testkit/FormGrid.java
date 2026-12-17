@@ -40,14 +40,12 @@ public final class FormGrid {
     }
 
     /**
-     * The "+" button. Its test ID is not enough: once the GRID has loaded
-     * rows, the clear-filters button next to it can carry the same ID (the
-     * web engine reuses the semantics node and keeps its old identifier;
-     * testing.md T10.4). The button's own text is the tooltip "Add ...".
+     * The "+" button. Until 2026-12-17 the clear-filters button next to it
+     * could carry the same ID (an unkeyed header button reused by Flutter;
+     * testing.md T10.4); the header buttons are keyed now.
      */
     private Locator addButton() {
-        return page.getByTestId(TestIds.gridButton(scope, "add"))
-                .filter(new Locator.FilterOptions().setHasText(java.util.regex.Pattern.compile("^Add")));
+        return page.getByTestId(TestIds.gridButton(scope, "add"));
     }
 
     /** Opens a saved row in the GRID's row form (edit icon) and waits for its data. */
