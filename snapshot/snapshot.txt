@@ -9,4 +9,4 @@ snapshot is the only test database and changes only through the numbered
 migrations (cyrodracs/tools/apply-migrations.sh); its ledger table
 db_migration records them (the ledger is the source of truth; this line
 is updated by hand). Applied (2026-12-17): V0000 baseline to
-V0033 lens_focal_on_the_screens (34 scripts, see db_migration).
+V0034 drop_model_focal_fields (35 scripts, see db_migration).
