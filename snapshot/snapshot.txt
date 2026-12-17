@@ -9,4 +9,4 @@ snapshot is the only test database and changes only through the numbered
 migrations (cyrodracs/tools/apply-migrations.sh); its ledger table
 db_migration records them (the ledger is the source of truth; this line
 is updated by hand). Applied (2026-12-17): V0000 baseline to
-V0023 menu_groups (24 scripts, see db_migration).
+V0024 mount_kinds_and_application_area (25 scripts, see db_migration).

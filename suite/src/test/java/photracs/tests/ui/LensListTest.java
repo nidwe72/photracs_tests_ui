@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The lenses list of phase L4b (migration V0014, lenses.md L6.1, L13) and
  * the first real searchable select (filteredEntitySelect.md F9): the menu
  * shows the four groups with their lists (lenses.md L18.19 A0); the list holds the
- * 11,311 lenses of the snapshot; "+" opens the lens form, whose model
+ * 11,296 lenses of the snapshot (after V0024); "+" opens the lens form, whose model
  * select narrows the 7,789 models while typing. Saves one lens (model
  * "Telastan 2000 mm f/10", which has one lens, on the mount M42) and
  * deletes it again.
@@ -53,7 +53,7 @@ class LensListTest {
     @Order(2)
     void theListShowsAllLensesAndFiltersByModelName(Page page) {
         EntityList lenses = EntityList.open(page, "lenses");
-        assertEquals(11311, lenses.total());
+        assertEquals(11296, lenses.total());
         lenses.filter("model.name", "Summilux");
         List<String> rows = lenses.rowIds("model.name");
         assertTrue(!rows.isEmpty(), "Summilux lenses");
