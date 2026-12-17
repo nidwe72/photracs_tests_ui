@@ -20,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the first real searchable select (filteredEntitySelect.md F9): the menu
  * shows the four groups with their lists (lenses.md L18.19 A0); the list holds the
  * 11,296 lenses of the snapshot (after V0024); "+" opens the lens form, whose model
- * select narrows the 7,789 models while typing. Saves one lens (model
+ * select narrows the 7,789 models while typing; the version and generation
+ * selects offer only the model's versions and the mount's generations
+ * (V0031, lens model update A3a-2). Saves one lens (model
  * "Telastan 2000 mm f/10", which has one lens, on the mount M42) and
  * deletes it again.
  */
@@ -73,7 +75,11 @@ class LensListTest {
         EntityForm form = lenses.add("lensForm");
         assertTrue(form.field("model").isSearchable(), "7,789 models");
         form.field("model").choose(MODEL + " (1956)", "telastan 2000"); // the caption shows fromEarliest since A2c
+        // required since V0031 (A3a-2, IB): the version of the chosen model (its caption is the model name while
+        // the version has no name, VN) and the generation of the chosen mount (the "unknown" one of V0030)
+        form.field("version").choose(MODEL);
         form.field("mount").choose("M42 (Zeiss Ikon)", "m42");
+        form.field("generation").choose("unknown");
         form.field("applicationArea").choose("CAMERA"); // mandatory since V0025 (A1b); a new form starts empty
         form.field("mountCertainty").choose("PROBABLE"); // mandatory since V0026 (A2a)
         form.field("fromYear").fill("2026");
