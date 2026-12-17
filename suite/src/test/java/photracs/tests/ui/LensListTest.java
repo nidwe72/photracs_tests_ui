@@ -17,8 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The lenses list of phase L4b (migration V0014, lenses.md L6.1, L13) and
- * the first real searchable select (filteredEntitySelect.md F9): the view
- * tree starts with lenses, lens models, companies; the list holds the
+ * the first real searchable select (filteredEntitySelect.md F9): the menu
+ * shows the four groups with their lists (lenses.md L18.19 A0); the list holds the
  * 11,311 lenses of the snapshot; "+" opens the lens form, whose model
  * select narrows the 7,789 models while typing. Saves one lens (model
  * "Telastan 2000 mm f/10", which has one lens, on the mount M42) and
@@ -38,9 +38,15 @@ class LensListTest {
 
     @Test
     @Order(1)
-    void theViewTreeStartsWithLensesModelsAndCompanies(Page page) {
+    void theMenuShowsTheFourGroupsWithTheirLists(Page page) {
+        // lens model update A0 (V0023, decisions UN, IC); the e2e group of test-config follows
         List<String> views = FlutterUi.idsMatching(page, "menu.", "");
-        assertEquals(List.of("lenses", "lensModels", "companies", "cameraProducers"), views.subList(0, 4), views.toString());
+        assertEquals(List.of(
+                "grpLenses", "lenses", "lensModels",
+                "grpMounts", "cameraLensMounts", "lensMountMappings",
+                "grpCompanies", "companies", "cameraProducers",
+                "grpCameras", "cameras", "Nikon", "Minolta", "chinonCameras"),
+                views.subList(0, 14), views.toString());
     }
 
     @Test

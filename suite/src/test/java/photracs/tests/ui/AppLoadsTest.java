@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Smoke flow 1 (testing.md T7): the app loads, the menu shows every view
  * node of the configuration, and the producer list shows the data of the
- * right database (canary).
+ * right database (canary). The menu nodes include the lists inside groups.
  */
 @UiTest
 @Order(1)
@@ -38,13 +38,28 @@ class AppLoadsTest {
     @Test
     @Order(1)
     void menuShowsEveryViewNode(Page page) {
-        JsonArray views = GraphQl.query("{ appConfig { viewTree { code } } }", Map.of())
+        // groups and their children (lens model update A0: the lists sit in menu groups);
+        // the e2e group of test-config nests 5 levels deep
+        String fields = "code";
+        for (int i = 0; i < 5; i++) fields = "code children { " + fields + " }";
+        JsonArray views = GraphQl.query("{ appConfig { viewTree { " + fields + " } } }", Map.of())
                 .getAsJsonObject("appConfig").getAsJsonArray("viewTree");
         assertTrue(views.size() > 0, "no view nodes in the configuration");
+        assertTrue(assertMenuNodes(page, views) > views.size(), "no view nodes below the root");
+    }
+
+    /** Asserts a menu node for every view in the tree; returns how many there are. */
+    private static int assertMenuNodes(Page page, JsonArray views) {
+        int count = 0;
         for (JsonElement v : views) {
-            String code = v.getAsJsonObject().get("code").getAsString();
-            assertThat(page.getByTestId(TestIds.menu(code))).isAttached();
+            JsonObject view = v.getAsJsonObject();
+            assertThat(page.getByTestId(TestIds.menu(view.get("code").getAsString()))).isAttached();
+            count++;
+            if (view.has("children") && view.get("children").isJsonArray()) {
+                count += assertMenuNodes(page, view.getAsJsonArray("children"));
+            }
         }
+        return count;
     }
 
     @Test
