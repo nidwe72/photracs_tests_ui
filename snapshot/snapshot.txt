@@ -8,5 +8,5 @@ cleanup=2026-12-12 row 319 (duplicate col_segment restrictByVisibleRows) deleted
 snapshot is the only test database and changes only through the numbered
 migrations (cyrodracs/tools/apply-migrations.sh); its ledger table
 db_migration records them (the ledger is the source of truth; this line
-is updated by hand). Applied (2026-12-15): V0000 baseline to
-V0021 remove_dev_test_rows (22 scripts, see db_migration).
+is updated by hand). Applied (2026-12-17): V0000 baseline to
+V0022 remove_dev_test_rows_2 (23 scripts, see db_migration).
