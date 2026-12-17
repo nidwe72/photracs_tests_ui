@@ -73,7 +73,7 @@ class ParentChildTest {
 
         form = form.grid(GRID).add("lensMountMappingForm").pick("cameraLensMount", "M42 (Zeiss Ikon)")
                 .keepAsPending("cameraProducer");
-        form = form.grid(GRID).add("lensMountMappingForm").pick("cameraLensMount", "X-Mount (Fujifilm)")
+        form = form.grid(GRID).add("lensMountMappingForm").pick("cameraLensMount", "Pentax K (Pentax)")
                 .keepAsPending("cameraProducer");
         FormGrid pending = form.grid(GRID);
         assertEquals(2, pending.pendingIds(MOUNT).size(), "two pending rows");
@@ -88,6 +88,6 @@ class ParentChildTest {
         FormGrid stored = producers.edit(rows.get(0), "cameraProducer").grid(GRID);
         page.waitForCondition(() -> stored.rowIds(MOUNT).size() == 2);
         List<String> mounts = stored.rowIds(MOUNT).stream().map(id -> stored.cellText(id, MOUNT)).sorted().toList();
-        assertEquals(List.of("M42", "X-Mount"), mounts);
+        assertEquals(List.of("M42", "Pentax K"), mounts);
     }
 }
