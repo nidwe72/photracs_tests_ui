@@ -234,14 +234,17 @@ public final class WalkThrough {
 
     /**
      * Brings the new record onto the screen: by the filter of a column that
-     * shows an entered text, else on the first or last page.
+     * shows an entered text (not a number), else on the first or last page.
      */
     private void find(EntityList list, View view, Form form, Map<String, String> entered, int id) {
         String pk = String.valueOf(id);
         String firstColumn = view.columns().get(0).key();
         for (Map.Entry<String, String> e : entered.entrySet()) {
             Element el = form.element(e.getKey()).orElseThrow();
-            boolean text = el.type().startsWith("INPUT_") || el.type().equals("TEXTAREA");
+            // not a number: its column filter is a range "from .. to", and "from" alone matches
+            // every larger value too (the lenses list has 6,113 lenses from focal 50 on; A3b-2)
+            boolean text = (el.type().startsWith("INPUT_") && !el.type().equals("INPUT_NUMBER"))
+                    || el.type().equals("TEXTAREA");
             if (!text || el.dataBinding() == null) continue;
             if (view.columns().stream().noneMatch(c -> c.key().equals(el.dataBinding()))) continue;
             list.filter(el.dataBinding(), e.getValue());

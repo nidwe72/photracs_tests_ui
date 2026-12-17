@@ -25,7 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Validity) and e2eValidityParent (lens producers with a table of lens
  * models, list E2E Validity producers). Rules there: year 1700..2100 and
  * not before the producer's first year (own messages), kind OTHER fails
- * ("Kind OTHER is not allowed here."), focal to shown for zooms only.
+ * ("Kind OTHER is not allowed here."); on the lens test form
+ * e2eLensValidity (list E2E Lens validity) focal to is shown for VARIOFOCAL
+ * and RANGE only (lens model update A3b-2: focal moved to the lens).
  * Facts from the snapshot: lens model 1 "1 Nikkor 10 mm f/2.8" (WIDE,
  * 2011) passes every rule; lens model 471 "Albinar 2x Telekonverter" is
  * OTHER. Nothing is saved: every test leaves its form with Discard.
@@ -36,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ValidityRulesTest {
 
     private static final String FORM = "e2eValidity";
+    private static final String LENS_FORM = "e2eLensValidity";
     private static final String YEAR_RANGE = "Year must be between 1700 and 2100.";
 
     @BeforeAll
@@ -113,16 +116,22 @@ class ValidityRulesTest {
     @Test
     @Order(4)
     void aDecimalInAYearFieldIsAMessageAndTheFormKeepsWorking(Page page) {
-        EntityForm form = openModel(page, 1, "1 Nikkor 10 mm f/2.8");
-        form.field("e2eVYear").fill("19.5");
-        form.field("e2eVName").focusAndWaitForCheck();
-        assertEquals("whole number expected", form.field("e2eVYear").message());
+        // On the lens test form since lens model update A3b-2 (focal moved to the lens): lens 1 is UNIFOCAL
+        EntityList lenses = EntityList.open(page, "e2eLensValidityList");
+        lenses.filter("model.name", "1 Nikkor 10 mm f/2.8");
+        String[] code = new String[1];
+        FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> code[0] = lenses.edit(1, LENS_FORM).code());
+        EntityForm form = EntityForm.current(page, code[0]);
+        form.field("e2eVFromYear").fill("19.5");
+        form.field("e2eVFocalFrom").focusAndWaitForCheck();
+        assertEquals("whole number expected", form.field("e2eVFromYear").message());
 
         // The evaluation still works: 'focal to' appears for a zoom
-        FlutterUi.waitForGraphQl(page, "Evaluate", () -> form.field("e2eVKind").choose("ZOOM"));
-        page.getByTestId(TestIds.field(FORM, "e2eVFocalTo")).waitFor();
-        assertEquals("whole number expected", form.field("e2eVYear").message());
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> form.field("e2eVFocalKind").choose("VARIOFOCAL"));
+        page.getByTestId(TestIds.field(LENS_FORM, "e2eVFocalTo")).waitFor();
+        assertEquals("whole number expected", form.field("e2eVFromYear").message());
         form.discard();
+        EntityList.current(page, "e2eLensValidityList").filter("model.name", "");
     }
 
     @Test

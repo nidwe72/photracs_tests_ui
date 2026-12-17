@@ -82,6 +82,7 @@ class LensListTest {
         form.field("generation").choose("unknown");
         form.field("applicationArea").choose("CAMERA"); // mandatory since V0025 (A1b); a new form starts empty
         form.field("mountCertainty").choose("PROBABLE"); // mandatory since V0026 (A2a)
+        form.field("focalKind").choose("UNKNOWN"); // mandatory since V0033 (A3b-2)
         form.field("fromYear").fill("2026");
         form.save();
 

@@ -130,9 +130,7 @@ public final class Field {
         if (radios.count() > 0) {
             for (int i = 0; i < radios.count(); i++) {
                 if (optionText.equals(FlutterUi.text(radios.nth(i)))) {
-                    Locator radio = radios.nth(i);
-                    FlutterUi.click(radio);
-                    page.waitForCondition(() -> "true".equals(radio.getAttribute("aria-checked")));
+                    clickRadio(radios.nth(i));
                     return;
                 }
             }
@@ -151,6 +149,39 @@ public final class Field {
                 .last();
         option.waitFor();
         FlutterUi.click(option);
+        menuClosed();
+    }
+
+    /**
+     * Waits until the plain select's list is gone and its closing animation
+     * is over: while it runs the form ignores a scroll, so the next click on
+     * a field below the window would land at a position the form never
+     * scrolled to (the lens form's walk-through, lens model update A3b-2).
+     */
+    private void menuClosed() {
+        Locator items = page.getByRole(com.microsoft.playwright.options.AriaRole.MENUITEM);
+        page.waitForCondition(() -> items.count() == 0);
+        page.waitForTimeout(350);
+    }
+
+    /**
+     * Clicks a radio button until it is checked (at most three times). A
+     * forced click lands at the button's position at that moment; when the
+     * form's layout is still settling (a select above it just reloaded) it
+     * can hit a neighbour, as in the walk-through's lens row form (lens
+     * model update A3b-2).
+     */
+    private void clickRadio(Locator radio) {
+        for (int attempt = 1; ; attempt++) {
+            FlutterUi.click(radio);
+            try {
+                page.waitForCondition(() -> "true".equals(radio.getAttribute("aria-checked")),
+                        new Page.WaitForConditionOptions().setTimeout(attempt < 3 ? 2000 : 15000));
+                return;
+            } catch (com.microsoft.playwright.TimeoutError e) {
+                if (attempt >= 3) throw e;
+            }
+        }
     }
 
     /**
@@ -167,7 +198,7 @@ public final class Field {
         if (radios.count() > 0) {
             Locator first = radios.first();
             String text = FlutterUi.text(first);
-            FlutterUi.click(first);
+            clickRadio(first);
             return text;
         }
         Locator search = page.getByTestId(id + ".search");
@@ -184,7 +215,7 @@ public final class Field {
         Locator first = items.nth(1);
         String text = FlutterUi.text(first);
         FlutterUi.click(first);
-        page.waitForCondition(() -> items.count() == 0);
+        menuClosed();
         return text;
     }
 

@@ -19,19 +19,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The lens model form after V0018/V0019 (CW51A W8, lenses.md L17.8, the
- * approved W4 mock-ups): focal kind as a radio, focal and aperture as
- * numbers, "to" only for VARIOFOCAL and RANGE. Facts from the snapshot:
+ * Focal kind, focal and apertures on the lens form (lens model update A3b-2,
+ * V0033; before LensModelFocalKindTest on the lens model form of V0019, CW51A
+ * W8): focal kind as a radio, focal and largest apertures as numbers, "to"
+ * only for VARIOFOCAL and RANGE, kept through a switch of the kind (the
+ * chain over the read-only company). Facts from the snapshot: lens 233 of
  * model 202 "Sony Carl Zeiss Vario-Sonnar T* 24–70 mm f/2,8 ZA SSM" is a
- * VARIOFOCAL 24–70, f/2.8–2.8, 17 elements in 13 groups, producer Sony.
- * The records created here are deleted again; 202 is left unsaved.
+ * VARIOFOCAL 24–70, f/2.8–2.8, producer Sony. The lenses created here (model
+ * "Telastan 2000 mm f/10" on M42) are deleted again; 233 is left unsaved.
  */
 @UiTest
 @Order(110)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class LensModelFocalKindTest {
+class LensFocalKindTest {
 
-    private static final String FORM = "lensModelForm";
+    private static final String FORM = "lensForm";
+    private static final String MODEL = "Telastan 2000 mm f/10";
 
     @BeforeAll
     void openApp(Page page) {
@@ -50,10 +53,10 @@ class LensModelFocalKindTest {
     @Test
     @Order(1)
     void switchingTheFocalKindBackAndForthKeepsFocalTo70(Page page) {
-        EntityList models = EntityList.open(page, "lensModels");
-        models.filter("name", "Vario-Sonnar T* 24–70 mm f/2,8 ZA SSM");
+        EntityList lenses = EntityList.open(page, "lenses");
+        lenses.filter("model.name", "Vario-Sonnar T* 24–70 mm f/2,8 ZA SSM");
         String[] code = new String[1];
-        FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> code[0] = models.edit(202, FORM).code());
+        FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> code[0] = lenses.edit(233, FORM).code());
         EntityForm form = EntityForm.current(page, code[0]);
         assertEquals("Sony", form.field("company").value());
         assertTrue(form.field("company").isLocked(), "the read-only element of the chain (N5)");
@@ -61,9 +64,8 @@ class LensModelFocalKindTest {
         assertEquals("VARIOFOCAL", form.field("focalKind").value());
         assertEquals("24", form.field("focalFrom").value());
         assertEquals("70", form.field("focalTo").value());
+        assertEquals("2.8", form.field("apertureFrom").value());
         assertEquals("2.8", form.field("apertureTo").value());
-        assertEquals("17", form.field("elements").value());
-        assertEquals("13", form.field("groups").value());
 
         chooseKind(page, form, "UNIFOCAL");
         page.waitForCondition(() -> !shown(page, "focalTo") && !shown(page, "apertureTo"));
@@ -75,10 +77,11 @@ class LensModelFocalKindTest {
         // the decided message (N10, mock-up A)
         Field to = form.field("focalTo");
         to.fill("20");
-        form.field("name").focusAndWaitForCheck();
+        form.field("focalFrom").focusAndWaitForCheck();
         assertEquals("Must not be before focalFrom.", to.message());
         form.saveBlocked();
         form.discard();
+        EntityList.current(page, "lenses").filter("model.name", "");
     }
 
     private static int savedId(String body) {
@@ -88,55 +91,61 @@ class LensModelFocalKindTest {
         return result.getAsJsonObject("data").get("entityId").getAsInt();
     }
 
-    private static EntityForm newModel(Page page, String name, String kind) {
-        EntityList models = EntityList.open(page, "lensModels");
-        EntityForm form = models.add(FORM);
-        form.field("producer").choose("7Artisans");
-        form.field("name").fill(name);
+    /** A new lens of the Telastan on M42 (version and generation as in LensListTest). */
+    private static EntityForm newLens(Page page, String kind) {
+        EntityList lenses = EntityList.open(page, "lenses");
+        EntityForm form = lenses.add(FORM);
+        form.field("model").choose(MODEL + " (1956)", "telastan 2000");
+        form.field("version").choose(MODEL);
+        form.field("mount").choose("M42 (Zeiss Ikon)", "m42");
+        form.field("generation").choose("unknown");
+        form.field("applicationArea").choose("CAMERA");
+        form.field("mountCertainty").choose("PROBABLE");
         chooseKind(page, form, kind);
-        form.field("datingCertainty").choose("UNKNOWN"); // mandatory since V0028 (A2c); a new form starts empty
         return form;
+    }
+
+    private static void deleteAgain(Page page, int id) {
+        EntityList lenses = EntityList.current(page, "lenses");
+        lenses.filter("model.name", MODEL);
+        lenses.delete(id);
+        lenses.filter("model.name", "");
     }
 
     @Test
     @Order(2)
     void aZoomIsCreatedWithBothNumbers(Page page) {
-        String name = "e2e W8 zoom 24–70";
-        EntityForm form = newModel(page, name, "VARIOFOCAL");
+        EntityForm form = newLens(page, "VARIOFOCAL");
         page.waitForCondition(() -> shown(page, "focalTo"));
         form.field("focalFrom").fill("24");
         form.field("focalTo").fill("70");
         form.field("apertureFrom").fill("2.8");
         form.field("apertureTo").fill("4");
-        form.field("note").fill("e2e");
         int id = savedId(form.save());
 
-        EntityList models = EntityList.current(page, "lensModels");
-        models.filter("name", name);
-        assertEquals("24", models.cellText(id, "focalMin"));
-        assertEquals("70", models.cellText(id, "focalMax"));
-        assertEquals("4", models.cellText(id, "apertureMax"));
-        assertEquals("e2e", models.cellText(id, "note"));
-        models.delete(id);
-        models.filter("name", "");
+        EntityList lenses = EntityList.current(page, "lenses");
+        lenses.filter("model.name", MODEL);
+        assertEquals("VARIOFOCAL", lenses.cellText(id, "focalKind"));
+        assertEquals("24", lenses.cellText(id, "focalMin"));
+        assertEquals("70", lenses.cellText(id, "focalMax"));
+        assertEquals("4", lenses.cellText(id, "largestApertureTele"));
+        deleteAgain(page, id);
     }
 
     @Test
     @Order(3)
     void aPrimeHasNoToFields(Page page) {
-        String name = "e2e W8 prime 50";
-        EntityForm form = newModel(page, name, "UNIFOCAL");
+        EntityForm form = newLens(page, "UNIFOCAL");
         page.waitForCondition(() -> !shown(page, "focalTo") && !shown(page, "apertureTo"));
         form.field("focalFrom").fill("50");
         form.field("apertureFrom").fill("1.4");
         int id = savedId(form.save());
 
-        EntityList models = EntityList.current(page, "lensModels");
-        models.filter("name", name);
-        assertEquals("50", models.cellText(id, "focalMin"));
-        assertEquals("", models.cellText(id, "focalMax"));
-        assertEquals("1.4", models.cellText(id, "apertureMin"));
-        models.delete(id);
-        models.filter("name", "");
+        EntityList lenses = EntityList.current(page, "lenses");
+        lenses.filter("model.name", MODEL);
+        assertEquals("50", lenses.cellText(id, "focalMin"));
+        assertEquals("", lenses.cellText(id, "focalMax"));
+        assertEquals("1.4", lenses.cellText(id, "largestApertureWide"));
+        deleteAgain(page, id);
     }
 }

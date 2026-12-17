@@ -55,10 +55,7 @@ class WalkThroughTest {
             Map.entry("lensModelForm.toEarliest", "2002"),
             Map.entry("lensModelForm.toLatest", "2003"),
             Map.entry("lensModelForm.datingReason", "walk-through dating reason"),
-            // lens model numbers pass the W8 rules (V0019): the walker picks the first focal kind,
-            // UNIFOCAL, so the "to" fields are hidden and get no hint
-            Map.entry("lensModelForm.focalFrom", "50"),
-            Map.entry("lensModelForm.apertureFrom", "1.4"),
+            // lens model numbers pass the W8 rules (V0019)
             Map.entry("lensModelForm.elements", "6"),
             Map.entry("lensModelForm.groups", "4"),
             // the role years (V0020, CW51A W9)
@@ -68,6 +65,10 @@ class WalkThroughTest {
             Map.entry("cameraProducer.roleToYear", "2001"),
             Map.entry("lensForm.fromYear", "2000"),
             Map.entry("lensForm.toYear", "2001"),
+            // focal and aperture on the lens since A3b-2 (V0033; on the model form before): the walker
+            // picks the first focal kind, UNIFOCAL, so the "to" fields are hidden and get no hint
+            Map.entry("lensForm.focalFrom", "50"),
+            Map.entry("lensForm.apertureFrom", "1.4"),
             // the mount years (V0025, lens model update A1b)
             Map.entry("cameraLensMount.fromYear", "2000"),
             Map.entry("cameraLensMount.toYear", "2001"),

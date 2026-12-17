@@ -274,9 +274,11 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 -- Validity rules (FC1, validity.md): form e2eValidity on lens models. A year
 -- range rule with its own message (a class), a rule on a dropdown (kind
 -- OTHER fails), a cross-field rule with the
--- standard text (a snippet), a mandatory 'focal to' shown only for zooms,
--- a locked field with a rule that always fails, and a field whose rule and
--- visibility rule crash or give no answer for chosen values. The lens
+-- standard text (a snippet), and a field whose rule and
+-- visibility rule crash or give no answer for chosen values. The focal
+-- part (a mandatory 'focal to' shown only for VARIOFOCAL and RANGE, a
+-- locked field with a rule that always fails) is on the lens form
+-- e2eLensValidity below (lens model update A3b-2: focal moved to the lens). The lens
 -- producer form e2eValidityParent has a table of lens models (pending rows);
 -- the year rule also reads the row's producer (VR2.3: a row of an unsaved
 -- producer passes on its Submit and is named on the producer's Save). The
@@ -308,28 +310,6 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100545, 'true', NULL, 100540, 'Editable'),
 (100546, 'e2eVYearToRule', NULL, 100540, 'ValidityRule'),
 (100547, 'e2eYearToNotBeforeYear', NULL, 100546, 'ValidityExpressionRef'),
-(100550, 'e2eVFocalFrom', NULL, 100500, 'DataFormElement'),
-(100551, 'e2eVFocalFrom_type', 'INPUT_NUMBER', 100550, 'DataFormElementType'),
-(100552, 'focalMin', NULL, 100550, 'DataBinding'),
-(100555, 'true', NULL, 100550, 'Editable'),
-(100560, 'e2eVFocalTo', NULL, 100500, 'DataFormElement'),
-(100561, 'e2eVFocalTo_type', 'INPUT_NUMBER', 100560, 'DataFormElementType'),
-(100562, 'focalMax', NULL, 100560, 'DataBinding'),
-(100563, 'true', NULL, 100560, 'Mandatory'),
-(100564, 'e2eVKind', NULL, 100560, 'ReloadOnChangeOf'),
-(100565, 'true', NULL, 100560, 'Editable'),
-(100566, 'e2eVFocalToRule', NULL, 100560, 'ValidityRule'),
-(100567, 'e2eFocalToNotBelowFrom', NULL, 100566, 'ValidityExpressionRef'),
-(100568, 'e2eVFocalToVisible', NULL, 100560, 'VisibilityRule'),
-(100569, 'e2eIsZoom', NULL, 100568, 'VisibilityExpressionRef'),
-(100570, 'e2eVApertureTo', NULL, 100500, 'DataFormElement'),
-(100571, 'e2eVApertureTo_type', 'INPUT_NUMBER', 100570, 'DataFormElementType'),
-(100572, 'apertureMax', NULL, 100570, 'DataBinding'),
-(100573, 'e2eVApertureToLocked', NULL, 100570, 'EditabilityRule'),
-(100574, 'e2eNeverEditable', NULL, 100573, 'EditabilityExpressionRef'),
-(100575, 'false', NULL, 100570, 'Editable'),
-(100576, 'e2eVApertureToRule', NULL, 100570, 'ValidityRule'),
-(100577, 'e2eAlwaysInvalid', NULL, 100576, 'ValidityExpressionRef'),
 (100580, 'e2eVDesign', NULL, 100500, 'DataFormElement'),
 (100581, 'e2eVDesign_type', 'INPUT_STRING', 100580, 'DataFormElementType'),
 (100582, 'design', NULL, 100580, 'DataBinding'),
@@ -351,13 +331,13 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100620, 'e2eFocalToNotBelowFrom', NULL, -1, 'Expression'),
 (100621, 'INJECTABLE_SNIPPET', 'INJECTABLE_SNIPPET', 100620, 'ExpressionType'),
 (100622, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100620, 'InjectableBaseClass'),
-(100623, 'CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); setResult(m == null || m.getFocalMin() == null || m.getFocalMax() == null || m.getFocalMax().doubleValue() >= m.getFocalMin().doubleValue());', NULL, 100620, 'ExpressionBody'),
+(100623, 'CameraLens l = (CameraLens) getInjectionContext().getEditorEntity(); setResult(l == null || l.getFocalMin() == null || l.getFocalMax() == null || l.getFocalMax().doubleValue() >= l.getFocalMin().doubleValue());', NULL, 100620, 'ExpressionBody'),
 (100624, 'Test: focal to not below focal from', NULL, 100620, 'ExpressionDescription'),
-(100630, 'e2eIsZoom', NULL, -1, 'Expression'),
+(100630, 'e2eHasFocalRange', NULL, -1, 'Expression'),
 (100631, 'INJECTABLE_SNIPPET', 'INJECTABLE_SNIPPET', 100630, 'ExpressionType'),
 (100632, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100630, 'InjectableBaseClass'),
-(100633, 'CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); setResult(m != null && m.getKind() == CameraLensKind.ZOOM);', NULL, 100630, 'ExpressionBody'),
-(100634, 'Test: shown for zoom lenses only', NULL, 100630, 'ExpressionDescription'),
+(100633, 'CameraLens l = (CameraLens) getInjectionContext().getEditorEntity(); setResult(l != null && (l.getFocalKind() == FocalKind.VARIOFOCAL || l.getFocalKind() == FocalKind.RANGE));', NULL, 100630, 'ExpressionBody'),
+(100634, 'Test: shown for VARIOFOCAL and RANGE lenses only', NULL, 100630, 'ExpressionDescription'),
 (100640, 'e2eNeverEditable', NULL, -1, 'Expression'),
 (100641, 'INJECTABLE_SNIPPET', 'INJECTABLE_SNIPPET', 100640, 'ExpressionType'),
 (100642, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100640, 'InjectableBaseClass'),
@@ -460,7 +440,56 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 -- its Doubtful column in lens model update A2c)
 (100849, 'col_milestone', NULL, 100840, 'TableColumn'),
 (100850, 'milestone', NULL, 100849, 'TableColumnKey'),
-(100851, 'Milestone', NULL, 100849, 'TableColumnHeader');
+(100851, 'Milestone', NULL, 100849, 'TableColumnHeader'),
+-- Validity rules on a lens (lens model update A3b-2; before on e2eValidity
+-- over the model's focal fields): form e2eLensValidity with the focal kind,
+-- the lens's from year (a whole number), focal from, a mandatory 'focal to'
+-- shown only for VARIOFOCAL and RANGE (reloads on the focal kind; rule
+-- e2eFocalToNotBelowFrom, a body calling getFocalMin()), and the locked
+-- largest aperture tele with a rule that always fails. The list E2E Lens
+-- validity opens it (UI test ValidityRulesTest).
+(100860, 'e2eLensValidity', NULL, -1, 'DataForm'),
+(100861, 'e2eLensValidity_entity', 'CAMERA_LENS', 100860, 'DataFormEntityType'),
+(100862, 'E2E lens validity', NULL, 100860, 'DataFormLabel'),
+(100863, 'e2eVFocalKind', NULL, 100860, 'DataFormElement'),
+(100864, 'e2eVFocalKind_type', 'SELECT', 100863, 'DataFormElementType'),
+(100865, 'focalKind', NULL, 100863, 'DataBinding'),
+(100866, 'true', NULL, 100863, 'Editable'),
+(100867, 'e2eVFromYear', NULL, 100860, 'DataFormElement'),
+(100868, 'e2eVFromYear_type', 'INPUT_NUMBER', 100867, 'DataFormElementType'),
+(100869, 'fromYear', NULL, 100867, 'DataBinding'),
+(100870, 'true', NULL, 100867, 'Editable'),
+(100871, 'e2eVFocalFrom', NULL, 100860, 'DataFormElement'),
+(100872, 'e2eVFocalFrom_type', 'INPUT_NUMBER', 100871, 'DataFormElementType'),
+(100873, 'focalMin', NULL, 100871, 'DataBinding'),
+(100874, 'true', NULL, 100871, 'Editable'),
+(100875, 'e2eVFocalTo', NULL, 100860, 'DataFormElement'),
+(100876, 'e2eVFocalTo_type', 'INPUT_NUMBER', 100875, 'DataFormElementType'),
+(100877, 'focalMax', NULL, 100875, 'DataBinding'),
+(100878, 'true', NULL, 100875, 'Mandatory'),
+(100879, 'e2eVFocalKind', NULL, 100875, 'ReloadOnChangeOf'),
+(100880, 'true', NULL, 100875, 'Editable'),
+(100881, 'e2eVFocalToRule', NULL, 100875, 'ValidityRule'),
+(100882, 'e2eFocalToNotBelowFrom', NULL, 100881, 'ValidityExpressionRef'),
+(100883, 'e2eVFocalToVisible', NULL, 100875, 'VisibilityRule'),
+(100884, 'e2eHasFocalRange', NULL, 100883, 'VisibilityExpressionRef'),
+(100885, 'e2eVApertureTo', NULL, 100860, 'DataFormElement'),
+(100886, 'e2eVApertureTo_type', 'INPUT_NUMBER', 100885, 'DataFormElementType'),
+(100887, 'largestApertureTele', NULL, 100885, 'DataBinding'),
+(100888, 'e2eVApertureToLocked', NULL, 100885, 'EditabilityRule'),
+(100889, 'e2eNeverEditable', NULL, 100888, 'EditabilityExpressionRef'),
+(100890, 'false', NULL, 100885, 'Editable'),
+(100891, 'e2eVApertureToRule', NULL, 100885, 'ValidityRule'),
+(100892, 'e2eAlwaysInvalid', NULL, 100891, 'ValidityExpressionRef'),
+(100900, 'e2eLensValidityList', NULL, 100100, 'ViewNode'),
+(100901, 'e2eLensValidityList_type', 'ENTITY_LIST', 100900, 'ViewNodeType'),
+(100902, 'E2E Lens validity', NULL, 100900, 'ViewNodeLabel'),
+(100903, 'lensesByProducer', NULL, 100900, 'ViewNodeProviderRef'),
+(100904, 'e2eLensValidity', NULL, 100900, 'ViewNodeDataFormRef'),
+(100905, 'false', NULL, 100900, 'ViewNodeAllowAdd'),
+(100906, 'col_model', NULL, 100900, 'TableColumn'),
+(100907, 'model.name', NULL, 100906, 'TableColumnKey'),
+(100908, 'Lens', NULL, 100906, 'TableColumnHeader');
 
 INSERT INTO app_config_object (id, code, enum_value, parent_object_id, type_id)
 SELECT r.id, r.code, r.enum_value,
