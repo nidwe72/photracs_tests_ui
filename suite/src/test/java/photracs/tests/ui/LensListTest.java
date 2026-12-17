@@ -74,6 +74,7 @@ class LensListTest {
         assertTrue(form.field("model").isSearchable(), "7,789 models");
         form.field("model").choose(MODEL + " (1956)", "telastan 2000");
         form.field("mount").choose("M42 (Zeiss Ikon)", "m42");
+        form.field("applicationArea").choose("CAMERA"); // mandatory since V0025 (A1b); a new form starts empty
         form.field("fromYear").fill("2026");
         form.save();
 

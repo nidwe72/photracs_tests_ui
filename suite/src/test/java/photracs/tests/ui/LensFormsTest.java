@@ -24,7 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * 67 (Sony E); company 156 Leitz, founded 1849, has 5 names, one camera
  * role and one lens role. Lens 66 (Nikon Z) is CERTAIN. The enum fields
  * kind and mountCertainty are dropdowns since V0015 (CW51A W3); the values
- * changed here are set back.
+ * changed here are set back. Since V0025 (lens model update A1b) the lens
+ * form has the mandatory application area and the mount form the kind,
+ * flange and years (mount 1 M42: THREAD, 45.46 mm, from 1949).
  */
 @UiTest
 @Order(7)
@@ -88,8 +90,49 @@ class LensFormsTest {
         EntityList.current(page, "lenses").filter("model.name", "");
     }
 
+    /** A1b (V0025, lenses.md L18.19): the lens form's application area is a mandatory enum dropdown. */
     @Test
     @Order(4)
+    void theApplicationAreaIsChosenFromTheEnumValuesAndSaved(Page page) {
+        EntityList lenses = EntityList.open(page, "lenses");
+        lenses.filter("model.name", "7Artisans AF 10 mm");
+        EntityForm form = lenses.edit(66, "lensForm");
+        assertEquals("CAMERA", form.field("applicationArea").value());
+        assertEquals(List.of("CAMERA", "ENLARGER", "CINE", "PROJECTION"), form.field("applicationArea").optionTexts());
+        form.field("applicationArea").choose("ENLARGER");
+        String body = form.save();
+        assertFalse(body.contains("\"errors\""), body);
+        form = EntityList.current(page, "lenses").edit(66, "lensForm");
+        assertEquals("ENLARGER", form.field("applicationArea").value(), "stored after reopening");
+        form.field("applicationArea").choose("CAMERA");
+        form.save();
+        EntityList.current(page, "lenses").filter("model.name", "");
+    }
+
+    /** A1b (V0025): the mount form shows kind, flange and years; the kind is an enum dropdown. */
+    @Test
+    @Order(5)
+    void theMountKindIsChosenFromTheEnumValuesAndSaved(Page page) {
+        EntityList mounts = EntityList.open(page, "cameraLensMounts");
+        mounts.filter("name", "M42");
+        EntityForm form = mounts.edit(1, "cameraLensMount");
+        assertEquals("THREAD", form.field("kind").value());
+        assertEquals("45.46", form.field("flangeMm").value());
+        assertEquals("1949", form.field("fromYear").value());
+        assertEquals(List.of("BAYONET", "THREAD", "BARREL", "SHUTTER", "ATTACHMENT", "FIXED", "UNKNOWN",
+                "ADAPTER_SYSTEM"), form.field("kind").optionTexts());
+        form.field("kind").choose("BAYONET");
+        String body = form.save();
+        assertFalse(body.contains("\"errors\""), body);
+        form = EntityList.current(page, "cameraLensMounts").edit(1, "cameraLensMount");
+        assertEquals("BAYONET", form.field("kind").value(), "stored after reopening");
+        form.field("kind").choose("THREAD");
+        form.save();
+        EntityList.current(page, "cameraLensMounts").filter("name", "");
+    }
+
+    @Test
+    @Order(6)
     void theCompanyFormShowsItsNamesAndRoles(Page page) {
         EntityList companies = EntityList.open(page, "companies");
         companies.filter("name", "Leitz");

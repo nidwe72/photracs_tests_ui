@@ -64,6 +64,9 @@ class WalkThroughTest {
             Map.entry("cameraProducer.roleToYear", "2001"),
             Map.entry("lensForm.fromYear", "2000"),
             Map.entry("lensForm.toYear", "2001"),
+            // the mount years (V0025, lens model update A1b)
+            Map.entry("cameraLensMount.fromYear", "2000"),
+            Map.entry("cameraLensMount.toYear", "2001"),
             // test configuration: a new lens producer needs its company
             Map.entry("e2eValidityParent.e2eVPCompany", "Agilux Ltd."));
 
