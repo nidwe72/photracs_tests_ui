@@ -54,8 +54,9 @@ class LensListTest {
                 "grpLenses", "lenses", "lensModels",
                 "grpMounts", "cameraLensMounts", "lensMountMappings", "lensShutters", // Shutters since A4b (V0037)
                 "grpCompanies", "companies", "cameraProducers",
+                "grpSources", "sources", // Sources since B5 (V0041)
                 "grpCameras", "cameras", "Nikon", "Minolta", "chinonCameras"),
-                views.subList(0, 15), views.toString());
+                views.subList(0, 17), views.toString());
     }
 
     @Test
