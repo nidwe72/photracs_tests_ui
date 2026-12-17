@@ -52,6 +52,7 @@ class LensFormsTest {
         FormGrid lenses = form.grid("lenses");
         assertEquals(List.of("65", "66", "67"), lenses.rowIds("mount").stream().sorted().toList());
         assertEquals("Sony E", lenses.cellText(67, "mount"));
+        assertFalse(lenses.hasAdd(), "a read-only overview through version.model since A3c-2 (V0035, IL)");
         form.back(0);
     }
 
@@ -77,7 +78,7 @@ class LensFormsTest {
     @Order(3)
     void theMountCertaintyIsChosenFromTheEnumValuesAndSaved(Page page) {
         EntityList lenses = EntityList.open(page, "lenses");
-        lenses.filter("model.name", "7Artisans AF 10 mm");
+        lenses.filter("version.model.name", "7Artisans AF 10 mm");
         EntityForm form = lenses.edit(66, "lensForm");
         assertEquals("SURE", form.field("mountCertainty").value());
         assertEquals(List.of("SURE", "PROBABLE", "GUESSED", "UNKNOWN"), form.field("mountCertainty").optionTexts());
@@ -88,7 +89,7 @@ class LensFormsTest {
         assertEquals("GUESSED", form.field("mountCertainty").value(), "stored after reopening");
         form.field("mountCertainty").choose("SURE");
         form.save();
-        EntityList.current(page, "lenses").filter("model.name", "");
+        EntityList.current(page, "lenses").filter("version.model.name", "");
     }
 
     /** A1b (V0025, lenses.md L18.19): the lens form's application area is a mandatory enum dropdown. */
@@ -96,7 +97,7 @@ class LensFormsTest {
     @Order(4)
     void theApplicationAreaIsChosenFromTheEnumValuesAndSaved(Page page) {
         EntityList lenses = EntityList.open(page, "lenses");
-        lenses.filter("model.name", "7Artisans AF 10 mm");
+        lenses.filter("version.model.name", "7Artisans AF 10 mm");
         EntityForm form = lenses.edit(66, "lensForm");
         assertEquals("CAMERA", form.field("applicationArea").value());
         assertEquals(List.of("CAMERA", "ENLARGER", "CINE", "PROJECTION"), form.field("applicationArea").optionTexts());
@@ -107,7 +108,7 @@ class LensFormsTest {
         assertEquals("ENLARGER", form.field("applicationArea").value(), "stored after reopening");
         form.field("applicationArea").choose("CAMERA");
         form.save();
-        EntityList.current(page, "lenses").filter("model.name", "");
+        EntityList.current(page, "lenses").filter("version.model.name", "");
     }
 
     /** A1b (V0025): the mount form shows kind, flange and years; the kind is an enum dropdown. */

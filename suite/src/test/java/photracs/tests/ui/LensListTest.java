@@ -4,6 +4,7 @@ import com.microsoft.playwright.Page;
 import cyrodracs.testkit.EntityForm;
 import cyrodracs.testkit.EntityList;
 import cyrodracs.testkit.FlutterUi;
+import cyrodracs.testkit.FormGrid;
 import cyrodracs.testkit.UiTest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
@@ -13,16 +14,18 @@ import org.junit.jupiter.api.TestInstance;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The lenses list of phase L4b (migration V0014, lenses.md L6.1, L13) and
  * the first real searchable select (filteredEntitySelect.md F9): the menu
  * shows the four groups with their lists (lenses.md L18.19 A0); the list holds the
- * 11,296 lenses of the snapshot (after V0024); "+" opens the lens form, whose model
- * select narrows the 7,789 models while typing; the version and generation
- * selects offer only the model's versions and the mount's generations
- * (V0031, lens model update A3a-2). Saves one lens (model
+ * 11,296 lenses of the snapshot (after V0024). Since lens model update A3c-2
+ * (V0035) the list has no "+": a new lens is added in its version's lens
+ * table (model form, versions table, version form), with the version locked
+ * and model and company shown through it; the generation select offers only
+ * the mount's generations (V0031). Saves one lens (model
  * "Telastan 2000 mm f/10", which has one lens, on the mount M42) and
  * deletes it again.
  */
@@ -32,6 +35,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LensListTest {
 
     private static final String MODEL = "Telastan 2000 mm f/10";
+    /** Model, its one version (V0030) and its one lens (on the Unknown mount) in the snapshot. */
+    private static final int MODEL_ID = 6723;
+    private static final int VERSION_ID = 6723;
+    private static final int LENS_ID = 9700;
 
     @BeforeAll
     void openApp(Page page) {
@@ -56,43 +63,50 @@ class LensListTest {
     void theListShowsAllLensesAndFiltersByModelName(Page page) {
         EntityList lenses = EntityList.open(page, "lenses");
         assertEquals(11296, lenses.total());
-        lenses.filter("model.name", "Summilux");
-        List<String> rows = lenses.rowIds("model.name");
+        lenses.filter("version.model.name", "Summilux");
+        List<String> rows = lenses.rowIds("version.model.name");
         assertTrue(!rows.isEmpty(), "Summilux lenses");
         for (String id : rows) {
-            assertTrue(lenses.cellText(id, "model.name").contains("Summilux"), lenses.cellText(id, "model.name"));
+            assertTrue(lenses.cellText(id, "version.model.name").contains("Summilux"), lenses.cellText(id, "version.model.name"));
         }
-        lenses.filter("model.name", "");
+        lenses.filter("version.model.name", "");
     }
 
     @Test
     @Order(3)
-    void aLensCreatedWithPlusChoosesItsModelBySearching(Page page) {
-        EntityList lenses = EntityList.open(page, "lenses");
-        lenses.filter("model.name", MODEL);
-        assertEquals(1, lenses.rowIds("model.name").size());
+    void aLensIsAddedInItsVersionsLensTable(Page page) {
+        // lens model update A3c-2 (V0035, decisions IL, VS): no "+" on the list nor in the model's
+        // read-only lens overview; a new lens is added in its version's lens table, the version locked
+        assertFalse(EntityList.open(page, "lenses").hasAdd(), "no + on the lenses list (VS)");
+        EntityList models = EntityList.open(page, "lensModels");
+        models.filter("name", MODEL);
+        EntityForm model = models.edit(MODEL_ID, "lensModelForm");
+        assertFalse(model.grid("lenses").hasAdd(), "the model's lens table is a read-only overview (IL)");
+        EntityForm version = model.grid("versions").edit(VERSION_ID, "lensVersionForm");
+        assertEquals(List.of(String.valueOf(LENS_ID)), version.grid("lenses").rowIds("mount"));
 
-        EntityForm form = lenses.add("lensForm");
-        assertTrue(form.field("model").isSearchable(), "7,789 models");
-        form.field("model").choose(MODEL + " (1956)", "telastan 2000"); // the caption shows fromEarliest since A2c
-        // required since V0031 (A3a-2, IB): the version of the chosen model (its caption is the model name while
-        // the version has no name, VN) and the generation of the chosen mount (the "unknown" one of V0030)
-        form.field("version").choose(MODEL);
+        EntityForm form = version.grid("lenses").add("lensForm");
+        assertTrue(form.field("version").isLocked(), "the version is the locked parent");
+        assertEquals(MODEL, form.field("version").value()); // the caption is the model name while the version has none
+        assertEquals(MODEL, form.field("model").value(), "read-only text through the version");
+        assertEquals("Astro-Berlin", form.field("company").value());
+        // required: the generation of the chosen mount (the "unknown" one of V0030)
         form.field("mount").choose("M42 (Zeiss Ikon)", "m42");
         form.field("generation").choose("unknown");
         form.field("applicationArea").choose("CAMERA"); // mandatory since V0025 (A1b); a new form starts empty
         form.field("mountCertainty").choose("PROBABLE"); // mandatory since V0026 (A2a)
         form.field("focalKind").choose("UNKNOWN"); // mandatory since V0033 (A3b-2)
         form.field("fromYear").fill("2026");
-        form.save();
+        String body = form.save();
+        assertFalse(body.contains("\"errors\""), body);
 
-        lenses = EntityList.current(page, "lenses");
-        lenses.filter("model.name", MODEL);
-        List<String> rows = lenses.rowIds("model.name");
-        assertEquals(2, rows.size(), rows.toString());
-        EntityList list = lenses;
-        String added = rows.stream().filter(id -> "M42".equals(list.cellText(id, "mount.name"))).findFirst().orElseThrow();
-        lenses.delete(added);
-        assertEquals(1, lenses.rowIds("model.name").size());
+        FormGrid lenses = EntityForm.current(page, "lensVersionForm").grid("lenses");
+        page.waitForCondition(() -> lenses.rowIds("mount").size() == 2);
+        String added = lenses.rowIds("mount").stream().filter(id -> "M42".equals(lenses.cellText(id, "mount")))
+                .findFirst().orElseThrow();
+        lenses.deleteRow(added);
+        page.waitForCondition(() -> lenses.rowIds("mount").size() == 1);
+        EntityForm.current(page, "lensVersionForm").back(0);
+        EntityList.current(page, "lensModels").filter("name", "");
     }
 }

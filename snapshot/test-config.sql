@@ -251,7 +251,8 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 -- Enum options (FC2, dataForms.md): a RADIO_GROUP bound to the enum
 -- CameraLens.mountCertainty gets the enum's constants as its options (the
 -- SELECT e2eSegment above does the same for Camera's market segment). A
--- list of lenses opens the form; "+" is hidden (a lens needs its model).
+-- list of lenses opens the form; "+" is hidden (a lens needs its version; the
+-- column reads the model through the version since lens model update A3c-2).
 (100400, 'e2eLensFields', NULL, -1, 'DataForm'),
 (100401, 'e2eLensFields_entity', 'CAMERA_LENS', 100400, 'DataFormEntityType'),
 (100402, 'E2E lens fields', NULL, 100400, 'DataFormLabel'),
@@ -266,7 +267,7 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100424, 'e2eLensFields', NULL, 100420, 'ViewNodeDataFormRef'),
 (100425, 'false', NULL, 100420, 'ViewNodeAllowAdd'),
 (100426, 'col_model', NULL, 100420, 'TableColumn'),
-(100427, 'model.name', NULL, 100426, 'TableColumnKey'),
+(100427, 'version.model.name', NULL, 100426, 'TableColumnKey'),
 (100428, 'Lens', NULL, 100426, 'TableColumnHeader'),
 (100429, 'col_mount', NULL, 100420, 'TableColumn'),
 (100430, 'mount.name', NULL, 100429, 'TableColumnKey'),
@@ -488,7 +489,7 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100904, 'e2eLensValidity', NULL, 100900, 'ViewNodeDataFormRef'),
 (100905, 'false', NULL, 100900, 'ViewNodeAllowAdd'),
 (100906, 'col_model', NULL, 100900, 'TableColumn'),
-(100907, 'model.name', NULL, 100906, 'TableColumnKey'),
+(100907, 'version.model.name', NULL, 100906, 'TableColumnKey'),
 (100908, 'Lens', NULL, 100906, 'TableColumnHeader');
 
 INSERT INTO app_config_object (id, code, enum_value, parent_object_id, type_id)

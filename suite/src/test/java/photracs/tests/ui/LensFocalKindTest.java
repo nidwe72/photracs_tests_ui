@@ -35,6 +35,9 @@ class LensFocalKindTest {
 
     private static final String FORM = "lensForm";
     private static final String MODEL = "Telastan 2000 mm f/10";
+    /** The Telastan's model and its one version (V0030) in the snapshot. */
+    private static final int MODEL_ID = 6723;
+    private static final int VERSION_ID = 6723;
 
     @BeforeAll
     void openApp(Page page) {
@@ -54,7 +57,7 @@ class LensFocalKindTest {
     @Order(1)
     void switchingTheFocalKindBackAndForthKeepsFocalTo70(Page page) {
         EntityList lenses = EntityList.open(page, "lenses");
-        lenses.filter("model.name", "Vario-Sonnar T* 24–70 mm f/2,8 ZA SSM");
+        lenses.filter("version.model.name", "Vario-Sonnar T* 24–70 mm f/2,8 ZA SSM");
         String[] code = new String[1];
         FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> code[0] = lenses.edit(233, FORM).code());
         EntityForm form = EntityForm.current(page, code[0]);
@@ -81,7 +84,7 @@ class LensFocalKindTest {
         assertEquals("Must not be before focalFrom.", to.message());
         form.saveBlocked();
         form.discard();
-        EntityList.current(page, "lenses").filter("model.name", "");
+        EntityList.current(page, "lenses").filter("version.model.name", "");
     }
 
     private static int savedId(String body) {
@@ -91,12 +94,16 @@ class LensFocalKindTest {
         return result.getAsJsonObject("data").get("entityId").getAsInt();
     }
 
-    /** A new lens of the Telastan on M42 (version and generation as in LensListTest). */
+    /**
+     * A new lens of the Telastan on M42, added in its version's lens table
+     * (lens model update A3c-2, V0035, VS: the lenses list has no "+").
+     */
     private static EntityForm newLens(Page page, String kind) {
-        EntityList lenses = EntityList.open(page, "lenses");
-        EntityForm form = lenses.add(FORM);
-        form.field("model").choose(MODEL + " (1956)", "telastan 2000");
-        form.field("version").choose(MODEL);
+        EntityList models = EntityList.open(page, "lensModels");
+        models.filter("name", MODEL);
+        EntityForm model = models.edit(MODEL_ID, "lensModelForm");
+        EntityForm version = model.grid("versions").edit(VERSION_ID, "lensVersionForm");
+        EntityForm form = version.grid("lenses").add(FORM);
         form.field("mount").choose("M42 (Zeiss Ikon)", "m42");
         form.field("generation").choose("unknown");
         form.field("applicationArea").choose("CAMERA");
@@ -107,9 +114,9 @@ class LensFocalKindTest {
 
     private static void deleteAgain(Page page, int id) {
         EntityList lenses = EntityList.current(page, "lenses");
-        lenses.filter("model.name", MODEL);
+        lenses.filter("version.model.name", MODEL);
         lenses.delete(id);
-        lenses.filter("model.name", "");
+        lenses.filter("version.model.name", "");
     }
 
     @Test
@@ -123,8 +130,10 @@ class LensFocalKindTest {
         form.field("apertureTo").fill("4");
         int id = savedId(form.save());
 
-        EntityList lenses = EntityList.current(page, "lenses");
-        lenses.filter("model.name", MODEL);
+        EntityForm.current(page, "lensVersionForm").back(0);
+        EntityList.current(page, "lensModels").filter("name", "");
+        EntityList lenses = EntityList.open(page, "lenses");
+        lenses.filter("version.model.name", MODEL);
         assertEquals("VARIOFOCAL", lenses.cellText(id, "focalKind"));
         assertEquals("24", lenses.cellText(id, "focalMin"));
         assertEquals("70", lenses.cellText(id, "focalMax"));
@@ -141,8 +150,10 @@ class LensFocalKindTest {
         form.field("apertureFrom").fill("1.4");
         int id = savedId(form.save());
 
-        EntityList lenses = EntityList.current(page, "lenses");
-        lenses.filter("model.name", MODEL);
+        EntityForm.current(page, "lensVersionForm").back(0);
+        EntityList.current(page, "lensModels").filter("name", "");
+        EntityList lenses = EntityList.open(page, "lenses");
+        lenses.filter("version.model.name", MODEL);
         assertEquals("50", lenses.cellText(id, "focalMin"));
         assertEquals("", lenses.cellText(id, "focalMax"));
         assertEquals("1.4", lenses.cellText(id, "largestApertureWide"));

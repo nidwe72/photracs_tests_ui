@@ -39,7 +39,7 @@ class EnumOptionsTest {
     @Order(1)
     void aRadioGroupBoundToAnEnumShowsItsValuesAndSavesTheChoice(Page page) {
         EntityList lenses = EntityList.open(page, "e2eLensesList");
-        lenses.filter("model.name", "7Artisans AF 10 mm");
+        lenses.filter("version.model.name", "7Artisans AF 10 mm");
         EntityForm form = lenses.edit(67, "e2eLensFields");
         assertEquals(List.of("SURE", "PROBABLE", "GUESSED", "UNKNOWN"), form.field("e2eCertainty").radioTexts());
         assertEquals("SURE", form.field("e2eCertainty").value());
@@ -53,7 +53,7 @@ class EnumOptionsTest {
 
         form.field("e2eCertainty").choose("SURE");
         form.save();
-        EntityList.current(page, "e2eLensesList").filter("model.name", "");
+        EntityList.current(page, "e2eLensesList").filter("version.model.name", "");
     }
 
     @Test

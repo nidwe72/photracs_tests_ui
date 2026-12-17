@@ -118,7 +118,7 @@ class ValidityRulesTest {
     void aDecimalInAYearFieldIsAMessageAndTheFormKeepsWorking(Page page) {
         // On the lens test form since lens model update A3b-2 (focal moved to the lens): lens 1 is UNIFOCAL
         EntityList lenses = EntityList.open(page, "e2eLensValidityList");
-        lenses.filter("model.name", "1 Nikkor 10 mm f/2.8");
+        lenses.filter("version.model.name", "1 Nikkor 10 mm f/2.8");
         String[] code = new String[1];
         FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> code[0] = lenses.edit(1, LENS_FORM).code());
         EntityForm form = EntityForm.current(page, code[0]);
@@ -131,7 +131,7 @@ class ValidityRulesTest {
         page.getByTestId(TestIds.field(LENS_FORM, "e2eVFocalTo")).waitFor();
         assertEquals("whole number expected", form.field("e2eVFromYear").message());
         form.discard();
-        EntityList.current(page, "e2eLensValidityList").filter("model.name", "");
+        EntityList.current(page, "e2eLensValidityList").filter("version.model.name", "");
     }
 
     @Test

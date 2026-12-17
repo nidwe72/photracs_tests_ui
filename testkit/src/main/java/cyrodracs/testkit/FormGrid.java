@@ -50,6 +50,13 @@ public final class FormGrid {
                 .filter(new Locator.FilterOptions().setHasText(java.util.regex.Pattern.compile("^Add")));
     }
 
+    /** Opens a saved row in the GRID's row form (edit icon) and waits for its data. */
+    public EntityForm edit(Object pk, String childForm) {
+        Locator edit = page.getByTestId(TestIds.rowAction(scope, pk, "edit"));
+        FlutterUi.waitForGraphQl(page, "LoadFormData", () -> FlutterUi.click(edit));
+        return EntityForm.current(page, childForm);
+    }
+
     /**
      * Clicks "+" of this GRID and returns the code of the form that opens,
      * whichever it is (to check that it is the expected one).
