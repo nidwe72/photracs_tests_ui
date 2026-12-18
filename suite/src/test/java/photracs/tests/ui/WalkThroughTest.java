@@ -97,6 +97,12 @@ class WalkThroughTest {
             Map.entry("lensModelBuilderForm.text", "walk-through builder"),
             Map.entry("lensModelBuilderForm.fromYear", "2000"),
             Map.entry("lensModelBuilderForm.toYear", "2001"),
+            // B9 (V0060): the setup rows are unique per construction / surface / position: a number the
+            // imported rows do not use
+            Map.entry("constructionSurfaceForm.surfaceIndex", "99"),
+            Map.entry("asphericCoefficientForm.power", "98"),
+            Map.entry("zoomPositionForm.position", "99"),
+            Map.entry("zoomGapForm.surfaceIndex", "99"),
             // test configuration: a new lens producer needs its company
             Map.entry("e2eValidityParent.e2eVPCompany", "Agilux Ltd."));
 
