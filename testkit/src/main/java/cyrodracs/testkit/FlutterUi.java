@@ -142,14 +142,17 @@ public final class FlutterUi {
     /**
      * The menu node of a view. Flutter builds the menu list only near the
      * window, so a node far below (the e2e group since the menu grew in lens
-     * model update B8) is not in the page until the menu is scrolled down to it.
+     * model update B8) is not in the page until the menu is scrolled down to it;
+     * since the menu grew again (Lens Lines, B10) a node at the top is gone
+     * once the menu was scrolled to its end, so the search goes down first and
+     * then up.
      */
     public static Locator menuNode(Page page, String view) {
         Locator node = page.getByTestId(TestIds.menu(view));
         var size = page.viewportSize();
-        for (int i = 0; i < 20 && node.count() == 0 && size != null; i++) {
+        for (int i = 0; i < 40 && node.count() == 0 && size != null; i++) {
             page.mouse().move(100, size.height / 2.0);
-            page.mouse().wheel(0, 300);
+            page.mouse().wheel(0, i < 20 ? 300 : -300);
             page.waitForTimeout(200);
         }
         node.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));

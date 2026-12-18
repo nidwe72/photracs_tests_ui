@@ -103,6 +103,9 @@ class WalkThroughTest {
             Map.entry("asphericCoefficientForm.power", "98"),
             Map.entry("zoomPositionForm.position", "99"),
             Map.entry("zoomGapForm.surfaceIndex", "99"),
+            // B10 (V0062): the line years pass lensLineFromYearValid / lensLineToYearValid
+            Map.entry("lensLineForm.fromYear", "2000"),
+            Map.entry("lensLineForm.toYear", "2001"),
             // test configuration: a new lens producer needs its company
             Map.entry("e2eValidityParent.e2eVPCompany", "Agilux Ltd."));
 

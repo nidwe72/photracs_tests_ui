@@ -49,9 +49,15 @@ class LensListTest {
     @Order(1)
     void theMenuShowsTheFourGroupsWithTheirLists(Page page) {
         // lens model update A0 (V0023, decisions UN, IC); the e2e group of test-config follows
-        List<String> views = FlutterUi.idsMatching(page, "menu.", "");
+        // the menu is longer than the window and Flutter builds only the nodes near it (B10): the ids before
+        // and after scrolling to its last app list are joined
+        List<String> views = new java.util.ArrayList<>(FlutterUi.idsMatching(page, "menu.", ""));
+        FlutterUi.scrollMenuIntoWindow(FlutterUi.menuNode(page, "chinonCameras"));
+        page.waitForTimeout(300);
+        for (String id : FlutterUi.idsMatching(page, "menu.", "")) if (!views.contains(id)) views.add(id);
+        FlutterUi.scrollMenuIntoWindow(FlutterUi.menuNode(page, "grpLenses"));
         assertEquals(List.of(
-                "grpLenses", "lenses", "lensModels",
+                "grpLenses", "lenses", "lensModels", "lensLines", // Lens Lines since B10 (V0062)
                 "grpMounts", "cameraLensMounts", "lensMountMappings", "lensShutters", // Shutters since A4b (V0037)
                 "imageFormats", // Image Formats since B2 (V0046)
                 "grpCompanies", "companies", "cameraProducers", "brands", // Brands since B6 (V0050)
@@ -60,7 +66,7 @@ class LensListTest {
                 "grpMasterData", "filterSystems", "lensHoods", "focusDrives", // Master data since B3 (V0052)
                 "lensFeatures", // Lens Features since B8 (V0057)
                 "grpCameras", "cameras", "Nikon", "Minolta", "chinonCameras"),
-                views.subList(0, 28), views.toString());
+                views.subList(0, 29), views.toString());
     }
 
     @Test
