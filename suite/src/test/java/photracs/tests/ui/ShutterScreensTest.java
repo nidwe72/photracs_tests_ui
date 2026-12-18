@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Shutter screens (lens model update A4b, V0037; lenses.md L18.8, L18.19):
- * the option table on the lens form, shown only for a lens on a mount of
- * kind SHUTTER; an option is added there and deleted again; the Shutters
+ * the option table on the lens form, shown for a lens on a mount of kind
+ * SHUTTER and, since BG1 (V0063), while it has rows; an option is added there and deleted again; the Shutters
  * list in "Mounts and shutters" with its sizes table; the shutter-producer
  * role on the company form. Facts from the snapshot (V0036): lens 535
  * "Agfa-Anastigmat (Agfa Standard)" on the mount "Shutter (leaf shutter)"
@@ -43,6 +43,9 @@ class ShutterScreensTest {
     private static final String TABLE = "shutterOptions";
     private static final int SHUTTER_LENS = 535;
     private static final int M42_LENS = 193;
+    /** "Telastan 2000 mm f/10": its model and its one version (V0030) have the id 6723 in the snapshot. */
+    private static final String TELASTAN = "Telastan 2000 mm f/10";
+    private static final int TELASTAN_ID = 6723;
 
     @BeforeAll
     void openApp(Page page) {
@@ -105,11 +108,24 @@ class ShutterScreensTest {
     @Test
     @Order(2)
     void theTableFollowsTheMount(Page page) {
+        // a new lens: the table comes and goes with the Shutter mount
+        EntityForm fresh = newTelastanLens(page);
+        FlutterUi.waitForGraphQl(page, "Evaluate",
+                () -> fresh.field("mount").choose("Shutter (leaf shutter)", "Shutter"));
+        FlutterUi.nextFrames(page);
+        page.waitForCondition(() -> tableShown(page));
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> fresh.field("mount").choose("M42 (Zeiss Ikon)", "m42"));
+        FlutterUi.nextFrames(page);
+        page.waitForCondition(() -> !tableShown(page));
+        fresh.discard();
+        EntityList.current(page, "lensModels").filter("name", "");
+
+        // a saved lens with an option keeps the table off the Shutter mount (BG1)
         EntityForm lens = openLens(page, "Agfa-Anastigmat (Agfa Standard)", SHUTTER_LENS);
         page.waitForCondition(() -> tableShown(page));
         FlutterUi.waitForGraphQl(page, "Evaluate", () -> lens.field("mount").choose("M42 (Zeiss Ikon)", "m42"));
         FlutterUi.nextFrames(page);
-        page.waitForCondition(() -> !tableShown(page));
+        assertTrue(tableShown(page), "BG1: its option keeps the table visible");
         lens.discard();
         EntityList.current(page, "lenses").filter("version.model.name", "");
 
@@ -118,6 +134,86 @@ class ShutterScreensTest {
         assertFalse(tableShown(page), "no option table for a lens on M42");
         m42.back(0);
         EntityList.current(page, "lenses").filter("version.model.name", "");
+    }
+
+    /** A new lens of the Telastan, added in its version's lens table (as LensFocalKindTest; VS). */
+    private static EntityForm newTelastanLens(Page page) {
+        EntityList models = EntityList.open(page, "lensModels");
+        models.filter("name", TELASTAN);
+        EntityForm model = models.edit(TELASTAN_ID, "lensModelForm");
+        EntityForm version = model.grid("versions").edit(TELASTAN_ID, "lensVersionForm");
+        return version.grid("lenses").add(FORM);
+    }
+
+    /**
+     * BG1 (lenses.md L18.33, review F1): a saved lens with an option, moved
+     * off the Shutter mount, still shows its option table; the option is
+     * removed there and the lens can then be deleted. Before the fix the
+     * table was hidden and the delete refused. The lens (Telastan on
+     * Shutter) is made here and deleted at the end. With B4_SCREENSHOTS set,
+     * the lens form off the Shutter mount with the option is saved as
+     * bg1-lens-off-shutter-with-option.png.
+     */
+    @Test
+    @Order(6)
+    void aLensMovedOffTheShutterMountKeepsItsOptionsVisibleUntilTheyAreRemoved(Page page) {
+        EntityForm form = newTelastanLens(page);
+        FlutterUi.waitForGraphQl(page, "Evaluate",
+                () -> form.field("mount").choose("Shutter (leaf shutter)", "Shutter"));
+        form.field("generation").choose("unknown");
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> form.field("focalKind").choose("UNKNOWN"));
+        FlutterUi.nextFrames(page);
+        form.field("applicationArea").choose("CAMERA");
+        form.field("datingCertainty").choose("UNKNOWN");
+        form.field("mountCertainty").choose("PROBABLE");
+        form.field("apertureMechanism").choose("UNKNOWN");
+        int id = savedId(form.save());
+        EntityForm.current(page, "lensVersionForm").back(0);
+        EntityList.current(page, "lensModels").filter("name", "");
+
+        // an option on the Shutter mount
+        EntityForm lens = openLens(page, TELASTAN, id);
+        page.waitForCondition(() -> tableShown(page));
+        EntityForm option = lens.grid(TABLE).add("lensShutterOptionForm");
+        option.field("size").choose("Compur · 1");
+        option.field("certainty").choose("PROBABLE");
+        int optionId = savedId(option.save());
+
+        // the mount changes to M42 and is saved: the table stays with its row
+        EntityForm back = EntityForm.current(page, FORM);
+        page.waitForCondition(() -> back.grid(TABLE).rowIds("certainty").contains(String.valueOf(optionId)));
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> back.field("mount").choose("M42 (Zeiss Ikon)", "m42"));
+        FlutterUi.nextFrames(page);
+        assertTrue(tableShown(page), "the option keeps the table while the mount changes");
+        back.field("generation").choose("unknown");
+        savedId(back.save());
+        FlutterUi.nextFrames(page);
+        if (page.getByTestId("form." + FORM).count() > 0) EntityForm.current(page, FORM).back(0);
+        EntityList.current(page, "lenses").filter("version.model.name", "");
+
+        EntityForm moved = openLens(page, TELASTAN, id);
+        page.waitForCondition(() -> tableShown(page));
+        FormGrid options = moved.grid(TABLE);
+        page.waitForCondition(() -> options.rowIds("certainty").contains(String.valueOf(optionId)));
+        assertEquals(1, options.rowCount("certainty"));
+        assertEquals("Compur", options.cellText(optionId, "size.shutter.name"));
+        picture(page, "bg1-lens-off-shutter-mount.png");
+        for (int i = 0; i < 3; i++) {
+            FlutterUi.scrollIntoWindow(options.cell(optionId, "certainty"), page.getByTestId("form." + FORM));
+        }
+        picture(page, "bg1-lens-off-shutter-with-option.png");
+
+        // the option is removed, then the lens can be deleted
+        String body = options.deleteRow(optionId);
+        assertFalse(body.contains("\"errors\""), body);
+        page.waitForCondition(() -> options.rowCount("certainty") == 0);
+        moved.back(0);
+        EntityList lenses = EntityList.current(page, "lenses");
+        lenses.filter("version.model.name", TELASTAN);
+        String deleted = lenses.delete(id);
+        assertFalse(deleted.contains("\"errors\""), deleted);
+        assertFalse(lenses.rowIds("focalKind").contains(String.valueOf(id)));
+        lenses.filter("version.model.name", "");
     }
 
     @Test
