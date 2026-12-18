@@ -106,10 +106,19 @@ class LensFocalKindTest {
         EntityForm form = version.grid("lenses").add(FORM);
         form.field("mount").choose("M42 (Zeiss Ikon)", "m42");
         form.field("generation").choose("unknown");
-        form.field("applicationArea").choose("CAMERA");
-        form.field("mountCertainty").choose("PROBABLE");
         chooseKind(page, form, kind);
         return form;
+    }
+
+    /**
+     * The mandatory fields below the focal block, chosen after the focal numbers: the form is filled top
+     * to bottom, since the dating block of B1 (V0043) made it longer than the window and a field above
+     * the scrolled part is not reached again.
+     */
+    private static void restOfTheLens(EntityForm form) {
+        form.field("applicationArea").choose("CAMERA");
+        form.field("datingCertainty").choose("UNKNOWN"); // mandatory since V0043 (B1)
+        form.field("mountCertainty").choose("PROBABLE");
     }
 
     private static void deleteAgain(Page page, int id) {
@@ -128,6 +137,7 @@ class LensFocalKindTest {
         form.field("focalTo").fill("70");
         form.field("apertureFrom").fill("2.8");
         form.field("apertureTo").fill("4");
+        restOfTheLens(form);
         int id = savedId(form.save());
 
         EntityForm.current(page, "lensVersionForm").back(0);
@@ -148,6 +158,7 @@ class LensFocalKindTest {
         page.waitForCondition(() -> !shown(page, "focalTo") && !shown(page, "apertureTo"));
         form.field("focalFrom").fill("50");
         form.field("apertureFrom").fill("1.4");
+        restOfTheLens(form);
         int id = savedId(form.save());
 
         EntityForm.current(page, "lensVersionForm").back(0);

@@ -96,10 +96,12 @@ class LensListTest {
         // can arrive while the next fields are filled
         FlutterUi.waitForGraphQl(page, "Evaluate", () -> form.field("mount").choose("M42 (Zeiss Ikon)", "m42"));
         form.field("generation").choose("unknown");
-        form.field("applicationArea").choose("CAMERA"); // mandatory since V0025 (A1b); a new form starts empty
-        form.field("mountCertainty").choose("PROBABLE"); // mandatory since V0026 (A2a)
+        // top to bottom (the dating block of B1, V0043, made the form longer; a radio is not scrolled to)
         form.field("focalKind").choose("UNKNOWN"); // mandatory since V0033 (A3b-2)
-        form.field("fromYear").fill("2026");
+        form.field("applicationArea").choose("CAMERA"); // mandatory since V0025 (A1b); a new form starts empty
+        form.field("fromEarliest").fill("2026"); // the lens dating of B1 (V0043, before fromYear)
+        form.field("datingCertainty").choose("UNKNOWN"); // mandatory since V0043 (B1)
+        form.field("mountCertainty").choose("PROBABLE"); // mandatory since V0026 (A2a)
         String body = form.save();
         assertFalse(body.contains("\"errors\""), body);
 

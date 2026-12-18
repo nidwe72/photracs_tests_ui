@@ -444,7 +444,8 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100851, 'Milestone', NULL, 100849, 'TableColumnHeader'),
 -- Validity rules on a lens (lens model update A3b-2; before on e2eValidity
 -- over the model's focal fields): form e2eLensValidity with the focal kind,
--- the lens's from year (a whole number), focal from, a mandatory 'focal to'
+-- the lens's from earliest year (a whole number; fromYear until lens model
+-- update B1, V0043), focal from, a mandatory 'focal to'
 -- shown only for VARIOFOCAL and RANGE (reloads on the focal kind; rule
 -- e2eFocalToNotBelowFrom, a body calling getFocalMin()), and the locked
 -- largest aperture tele with a rule that always fails. The list E2E Lens
@@ -458,7 +459,7 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100866, 'true', NULL, 100863, 'Editable'),
 (100867, 'e2eVFromYear', NULL, 100860, 'DataFormElement'),
 (100868, 'e2eVFromYear_type', 'INPUT_NUMBER', 100867, 'DataFormElementType'),
-(100869, 'fromYear', NULL, 100867, 'DataBinding'),
+(100869, 'fromEarliest', NULL, 100867, 'DataBinding'),
 (100870, 'true', NULL, 100867, 'Editable'),
 (100871, 'e2eVFocalFrom', NULL, 100860, 'DataFormElement'),
 (100872, 'e2eVFocalFrom_type', 'INPUT_NUMBER', 100871, 'DataFormElementType'),

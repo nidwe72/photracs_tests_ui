@@ -63,8 +63,13 @@ class WalkThroughTest {
             Map.entry("cameraRoleForm.toYear", "2001"),
             Map.entry("cameraProducer.roleFromYear", "2000"),
             Map.entry("cameraProducer.roleToYear", "2001"),
-            Map.entry("lensForm.fromYear", "2000"),
-            Map.entry("lensForm.toYear", "2001"),
+            // the lens dating block (V0043, lens model update B1; fromYear / toYear before); datingCertainty
+            // is mandatory (first option)
+            Map.entry("lensForm.fromEarliest", "2000"),
+            Map.entry("lensForm.fromLatest", "2001"),
+            Map.entry("lensForm.toEarliest", "2002"),
+            Map.entry("lensForm.toLatest", "2003"),
+            Map.entry("lensForm.datingReason", "walk-through dating reason"),
             // focal and aperture on the lens since A3b-2 (V0033; on the model form before): the walker
             // picks the first focal kind, UNIFOCAL, so the "to" fields are hidden and get no hint
             Map.entry("lensForm.focalFrom", "50"),
