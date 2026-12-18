@@ -103,6 +103,34 @@ public final class FlutterUi {
      * without a tap handler with {@code pointer-events: none} although the
      * widget underneath reacts (testing.md T4.3).
      */
+    /**
+     * Scrolls the page's Flutter view with the mouse wheel (over {@code anchor})
+     * until {@code element} lies inside the window with a margin. Flutter
+     * clips a semantics node to the window: a node cut by the window's lower
+     * edge reports only its visible strip, and a click there misses the
+     * widget (the delete icon of a new table row at the end of a long form,
+     * lens model update B2).
+     */
+    public static void scrollIntoWindow(Locator element, Locator anchor) {
+        Page page = element.page();
+        element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        var size = page.viewportSize();
+        if (size == null) return;
+        double margin = 60;
+        for (int i = 0; i < 20; i++) {
+            var box = element.boundingBox();
+            if (box == null) return;
+            boolean below = box.y + box.height > size.height - margin;
+            boolean above = box.y < margin + 100; // the app bar and the breadcrumb sit on top
+            if (!below && !above) return;
+            var at = anchor.boundingBox();
+            double x = at != null ? at.x + at.width / 2 : size.width / 2.0;
+            page.mouse().move(x, size.height / 2.0);
+            page.mouse().wheel(0, below ? 150 : -150);
+            page.waitForTimeout(200);
+        }
+    }
+
     public static void click(Locator element) {
         showClick(element.page(), element);
         element.click(new Locator.ClickOptions().setForce(true));

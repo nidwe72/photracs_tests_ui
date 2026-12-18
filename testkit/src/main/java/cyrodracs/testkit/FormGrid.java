@@ -75,7 +75,9 @@ public final class FormGrid {
      * backend's answer; returns the body of the response.
      */
     public String deleteRow(Object pk) {
-        FlutterUi.click(page.getByTestId(TestIds.rowAction(scope, pk, "delete")));
+        Locator delete = page.getByTestId(TestIds.rowAction(scope, pk, "delete"));
+        FlutterUi.scrollIntoWindow(delete, grid());
+        FlutterUi.click(delete);
         Locator confirm = page.getByTestId(TestIds.DIALOG_CONFIRM);
         return FlutterUi.waitForGraphQl(page, "DeleteGridEntity", () -> FlutterUi.click(confirm));
     }

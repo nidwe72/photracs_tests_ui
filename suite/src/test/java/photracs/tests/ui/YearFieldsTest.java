@@ -83,8 +83,9 @@ class YearFieldsTest {
         Field yearTo = form.field("toLatest");
         assertEquals("2026", form.field("fromEarliest").value());
 
-        // The form is longer since W8: focusing the note below scrolls toLatest up, so its grid fits
-        FlutterUi.focusInput(page, form.field("note").locator());
+        // The form is longer since W8: focusing a field below scrolls toLatest up, so its grid fits; since B2
+        // (V0046, format and image circle before the note) it is `design`, one row above where the note was
+        FlutterUi.focusInput(page, form.field("design").locator());
         yearTo.openYearGrid();
         FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> yearTo.pickYear(2020));
         assertEquals("Must not be before fromEarliest.", yearTo.message());

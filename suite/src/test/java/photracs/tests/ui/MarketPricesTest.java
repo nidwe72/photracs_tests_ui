@@ -87,7 +87,7 @@ class MarketPricesTest {
     @Order(2)
     void theSourcesListShowsTheThelensdbPages(Page page) {
         EntityList sources = EntityList.open(page, "sources");
-        assertEquals(3765, sources.total());
+        assertEquals(3874, sources.total()); // 3,765 of V0040 + 109 of V0044 (B2)
         sources.filter("title", PAGE);
         String id = sources.rowIds("link").get(0);
         assertEquals("DATABASE", sources.cellText(id, "kind"));
