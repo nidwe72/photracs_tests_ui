@@ -82,6 +82,10 @@ class WalkThroughTest {
             Map.entry("lensShutterForm.toYear", "2001"),
             Map.entry("shutterProducerForm.fromYear", "2000"),
             Map.entry("shutterProducerForm.toYear", "2001"),
+            // B7 (V0048): a model relation needs a model or at least a company (modelRelationTargetValid)
+            Map.entry("lensModelRelationForm.toCompany", "Leitz"),
+            Map.entry("lensModelNameForm.fromYear", "2000"),
+            Map.entry("lensModelNameForm.toYear", "2001"),
             // test configuration: a new lens producer needs its company
             Map.entry("e2eValidityParent.e2eVPCompany", "Agilux Ltd."));
 
