@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * model list lost Doubtful), so the test list E2E Year picker of
  * test-config.sql shows the model's milestone. Facts from the snapshot:
  * of the lens models named "Minolta AF 50 mm f/1.", 261 (f/1.7) is a
- * milestone, 260 (f/1.4) is not. No form table of the photo app has a
- * yes/no column; the frontend widget test covers that case.
+ * milestone, 260 (f/1.4) is not. The form tables of a company show the
+ * yes/no column Directed since B6b (V0055; CompaniesAndBrandsTest).
  */
 @UiTest
 @Order(9)

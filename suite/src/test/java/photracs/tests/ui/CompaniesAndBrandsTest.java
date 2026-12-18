@@ -21,13 +21,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * V0049 / V0050; lenses.md L18.9, L18.19): the company form of Vivitar with
  * its relations both ways, the Brands list with Voigtländer and its owners,
  * and the builder of a Voigtländer lens. Facts from the snapshot (V0049):
- * company 299 "Vivitar", relation 285 TAKEOVER with Hanimex 1985 among its
- * five own relations, relation 236 TAKEOVER from Sakar among the two that
- * name it; brand 1 "Voigtländer" with ownerships 1 (Voigtländer OWNER
- * 1756–1972), 2 (Rollei OWNER 1972–1999), 3 (Cosina LICENCE 1999–); model
+ * company 299 "Vivitar", relation 288 CONTRACT with Tokina 1969 among its
+ * five own relations (directed: Vivitar is the client), relation 285
+ * TAKEOVER by Hanimex 1985 (turned round by the export v2, B6b / V0054) and
+ * 236 TAKEOVER by Sakar, the two that name it; brand 1 "Voigtländer" with
+ * ownerships 1 (Voigtländer OWNER 1756–1972), 2 (Rollei OWNER 1972–1999), 3
+ * (Cosina LICENCE 1999–); brand 2 "Contax" (B6b) with ownerships 4 (Carl
+ * Zeiss OWNER 1974–) and 5 (Yashica LICENCE 1974–1983); model
  * 1668 "Nokton 50 mm f/1.5 Aspherical" with builder 216 Cosina. With the
  * environment variable B6_SCREENSHOTS set to a folder, the forms are also
- * saved as pictures.
+ * saved as pictures (b6b-*.png for the direction and the Contax brand).
  */
 @UiTest
 @Order(117)
@@ -52,18 +55,22 @@ class CompaniesAndBrandsTest {
         companies.filter("name", "Vivitar");
         EntityForm vivitar = companies.edit(299, "companyForm");
         FormGrid relations = vivitar.grid("relations");
-        FlutterUi.scrollIntoWindow(relations.cell(285, "kind"), relations.grid());
+        FlutterUi.scrollIntoWindow(relations.cell(288, "kind"), relations.grid());
         assertEquals(5, relations.rowCount("kind"));
-        assertEquals("TAKEOVER", relations.cellText(285, "kind"));
-        assertEquals("Hanimex", relations.cellText(285, "otherCompany.name"));
-        assertEquals("1985", relations.cellText(285, "fromYear"));
-        assertEquals("Hanimex Group buys Vivitar", relations.cellText(285, "note"));
-        picture(page, "b6-company-vivitar.png");
+        assertEquals("CONTRACT", relations.cellText(288, "kind"));
+        assertEquals("Tokina", relations.cellText(288, "otherCompany.name"));
+        assertEquals("✓", relations.cellText(288, "directed"), "Vivitar is the client (B6b)");
+        assertEquals("1969", relations.cellText(288, "fromYear"));
+        picture(page, "b6b-company-vivitar-directed.png");
         FormGrid named = vivitar.grid("relationsTo");
-        FlutterUi.scrollIntoWindow(named.cell(236, "kind"), named.grid());
+        FlutterUi.scrollIntoWindow(named.cell(285, "kind"), named.grid());
         assertEquals(2, named.rowCount("kind"));
         assertEquals("Sakar International, Edison NJ", named.cellText(236, "company.name"));
-        picture(page, "b6-company-vivitar-named-by.png");
+        assertEquals("TAKEOVER", named.cellText(285, "kind"));
+        assertEquals("Hanimex", named.cellText(285, "company.name"), "the buyer acts (turned round in B6b)");
+        assertEquals("✓", named.cellText(285, "directed"));
+        assertEquals("Hanimex Group buys Vivitar", named.cellText(285, "note"));
+        picture(page, "b6b-company-vivitar-named-by.png");
         vivitar.back(0);
         EntityList.current(page, "companies").filter("name", "");
     }
@@ -72,7 +79,7 @@ class CompaniesAndBrandsTest {
     @Order(2)
     void theBrandShowsItsOwnersAndLicensee(Page page) {
         EntityList brands = EntityList.open(page, "brands");
-        assertEquals(1, brands.total());
+        assertEquals(5, brands.total(), "Voigtländer + Contax, Kodak, Miranda, Rollei (B6b)");
         assertEquals("Voigtländer", brands.cellText("1", "name"));
         EntityForm brand = brands.edit(1, "brandForm");
         assertEquals("Voigtländer", brand.field("name").value());
@@ -87,6 +94,20 @@ class CompaniesAndBrandsTest {
         assertEquals("LICENCE", owners.cellText(3, "kind"));
         picture(page, "b6-brand-voigtlaender.png");
         brand.back(0);
+
+        EntityList list = EntityList.current(page, "brands");
+        assertEquals("Contax", list.cellText("2", "name"));
+        EntityForm contax = list.edit(2, "brandForm");
+        FormGrid contaxOwners = contax.grid("ownerships");
+        FlutterUi.scrollIntoWindow(contaxOwners.cell(5, "kind"), contaxOwners.grid());
+        assertEquals(2, contaxOwners.rowCount("kind"));
+        assertEquals("Carl Zeiss", contaxOwners.cellText(4, "company.name"));
+        assertEquals("OWNER", contaxOwners.cellText(4, "kind"));
+        assertEquals("Yashica", contaxOwners.cellText(5, "company.name"));
+        assertEquals("LICENCE", contaxOwners.cellText(5, "kind"));
+        assertEquals("1983", contaxOwners.cellText(5, "toYear"));
+        picture(page, "b6b-brand-contax.png");
+        contax.back(0);
     }
 
     @Test
