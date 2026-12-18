@@ -119,6 +119,7 @@ class LensFocalKindTest {
         form.field("applicationArea").choose("CAMERA");
         form.field("datingCertainty").choose("UNKNOWN"); // mandatory since V0043 (B1)
         form.field("mountCertainty").choose("PROBABLE");
+        form.field("apertureMechanism").choose("UNKNOWN"); // mandatory since V0052 (B3)
     }
 
     private static void deleteAgain(Page page, int id) {

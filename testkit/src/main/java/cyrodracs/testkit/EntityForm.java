@@ -63,7 +63,7 @@ public final class EntityForm {
      * returns the body of the response (it holds the record's id).
      */
     public String save() {
-        Locator save = page.getByTestId(TestIds.formSave(form));
+        Locator save = saveButton();
         return FlutterUi.waitForGraphQl(page, "SaveFormData", () -> FlutterUi.click(save));
     }
 
@@ -80,7 +80,7 @@ public final class EntityForm {
         };
         page.onRequest(watch);
         try {
-            Locator save = page.getByTestId(TestIds.formSave(form));
+            Locator save = saveButton();
             FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> FlutterUi.click(save));
             FlutterUi.nextFrames(page);
             page.waitForTimeout(200);
@@ -118,6 +118,17 @@ public final class EntityForm {
         page.getByTestId(TestIds.form(form))
                 .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
         return current(page, parentForm);
+    }
+
+    /**
+     * The save button, wheeled into the window first: since the lens notes
+     * table (lens model update B3) the lens form is so long that the button
+     * at its end lies below the window, and a forced click there misses.
+     */
+    private Locator saveButton() {
+        Locator save = page.getByTestId(TestIds.formSave(form));
+        for (int i = 0; i < 3; i++) FlutterUi.scrollIntoWindow(save, page.getByTestId(TestIds.form(form)));
+        return save;
     }
 
     /** Goes back along the editor path (0 = the list). */

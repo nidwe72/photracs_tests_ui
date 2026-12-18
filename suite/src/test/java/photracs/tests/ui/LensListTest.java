@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The lenses list of phase L4b (migration V0014, lenses.md L6.1, L13) and
  * the first real searchable select (filteredEntitySelect.md F9): the menu
  * shows the four groups with their lists (lenses.md L18.19 A0); the list holds the
- * 11,296 lenses of the snapshot (after V0024). Since lens model update A3c-2
+ * 14,049 lenses of the snapshot (11,296 after V0024, more since B3, V0051). Since lens model update A3c-2
  * (V0035) the list has no "+": a new lens is added in its version's lens
  * table (model form, versions table, version form), with the version locked
  * and model and company shown through it; the generation select offers only
@@ -56,15 +56,16 @@ class LensListTest {
                 "imageFormats", // Image Formats since B2 (V0046)
                 "grpCompanies", "companies", "cameraProducers", "brands", // Brands since B6 (V0050)
                 "grpSources", "sources", // Sources since B5 (V0041)
+                "grpMasterData", "filterSystems", "lensHoods", "focusDrives", // Master data since B3 (V0052)
                 "grpCameras", "cameras", "Nikon", "Minolta", "chinonCameras"),
-                views.subList(0, 19), views.toString());
+                views.subList(0, 23), views.toString());
     }
 
     @Test
     @Order(2)
     void theListShowsAllLensesAndFiltersByModelName(Page page) {
         EntityList lenses = EntityList.open(page, "lenses");
-        assertEquals(11296, lenses.total());
+        assertEquals(14049, lenses.total());
         lenses.filter("version.model.name", "Summilux");
         List<String> rows = lenses.rowIds("version.model.name");
         assertTrue(!rows.isEmpty(), "Summilux lenses");
@@ -103,6 +104,7 @@ class LensListTest {
         form.field("fromEarliest").fill("2026"); // the lens dating of B1 (V0043, before fromYear)
         form.field("datingCertainty").choose("UNKNOWN"); // mandatory since V0043 (B1)
         form.field("mountCertainty").choose("PROBABLE"); // mandatory since V0026 (A2a)
+        form.field("apertureMechanism").choose("UNKNOWN"); // mandatory since V0052 (B3)
         String body = form.save();
         assertFalse(body.contains("\"errors\""), body);
 
