@@ -131,6 +131,31 @@ public final class FlutterUi {
         }
     }
 
+    /**
+     * Scrolls the navigation tree with the mouse wheel (over the node) until
+     * a menu node near its end lies inside the window: since the Brands list
+     * (lens model update B6) the test views at the end of the tree reach
+     * below the window's lower edge, and a tap on a clipped node misses.
+     * Nodes already inside the window are left alone; a node scrolled away
+     * at the top is brought back the same way.
+     */
+    public static void scrollMenuIntoWindow(Locator node) {
+        Page page = node.page();
+        var size = page.viewportSize();
+        if (size == null) return;
+        double margin = 40;
+        for (int i = 0; i < 20; i++) {
+            var box = node.boundingBox();
+            if (box == null) return;
+            boolean below = box.y + box.height > size.height - margin;
+            boolean above = box.y < 110; // under the app bar and the tabs
+            if (!below && !above) return;
+            page.mouse().move(box.x + Math.min(box.width / 2, 60), size.height / 2.0);
+            page.mouse().wheel(0, below ? 150 : -150);
+            page.waitForTimeout(200);
+        }
+    }
+
     public static void click(Locator element) {
         showClick(element.page(), element);
         element.click(new Locator.ClickOptions().setForce(true));

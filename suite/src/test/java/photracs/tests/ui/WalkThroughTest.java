@@ -86,6 +86,17 @@ class WalkThroughTest {
             Map.entry("lensModelRelationForm.toCompany", "Leitz"),
             Map.entry("lensModelNameForm.fromYear", "2000"),
             Map.entry("lensModelNameForm.toYear", "2001"),
+            // B6 (V0050): a company relation needs another company than its own (companyRelationOtherValid; the
+            // locked parent side keeps its value), a builder a company or a text (modelBuilderCompanyOrTextValid)
+            Map.entry("companyRelationForm.company", "Leitz"),
+            Map.entry("companyRelationForm.otherCompany", "Leitz"),
+            Map.entry("companyRelationForm.fromYear", "2000"),
+            Map.entry("companyRelationForm.toYear", "2001"),
+            Map.entry("brandOwnershipForm.fromYear", "2000"),
+            Map.entry("brandOwnershipForm.toYear", "2001"),
+            Map.entry("lensModelBuilderForm.text", "walk-through builder"),
+            Map.entry("lensModelBuilderForm.fromYear", "2000"),
+            Map.entry("lensModelBuilderForm.toYear", "2001"),
             // test configuration: a new lens producer needs its company
             Map.entry("e2eValidityParent.e2eVPCompany", "Agilux Ltd."));
 
