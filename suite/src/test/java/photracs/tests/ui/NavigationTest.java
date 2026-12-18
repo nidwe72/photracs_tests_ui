@@ -104,6 +104,20 @@ class NavigationTest {
         assertThat(page.getByTestId(TestIds.gridButton("Nikon", "add"))).hasCount(0);
     }
 
+    @Test
+    @Order(5)
+    void onlyTheAppAndAdminTabs(Page page) {
+        // separation S4a: the demo tab Playground and the old Admin sub-tab Config are gone
+        assertThat(tab(page, "App")).hasCount(1);
+        assertThat(tab(page, "Admin")).hasCount(1);
+        assertThat(tab(page, "Playground")).hasCount(0);
+        tab(page, "Admin").click();
+        assertThat(tab(page, "Config editor")).hasCount(1);
+        assertThat(tab(page, "Config issues")).hasCount(1);
+        assertThat(tab(page, "Config")).hasCount(0);
+        tab(page, "App").click();
+    }
+
     private static Locator tab(Page page, String name) {
         return page.getByRole(AriaRole.TAB, new Page.GetByRoleOptions().setName(name).setExact(true));
     }

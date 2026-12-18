@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Smoke flow 1 (testing.md T7): the app loads, the menu shows every view
  * node of the configuration, and the producer list shows the data of the
  * right database (canary). The menu nodes include the lists inside groups.
+ * The app bar and the browser tab show the application's name from the
+ * backend setting (query appInfo; separation S4a, QF2).
  */
 @UiTest
 @Order(1)
@@ -63,6 +65,16 @@ class AppLoadsTest {
 
     @Test
     @Order(2)
+    void titleShowsTheAppName(Page page) {
+        String name = GraphQl.query("{ appInfo { name } }", Map.of())
+                .getAsJsonObject("appInfo").get("name").getAsString();
+        assertEquals("photracs", name);
+        assertThat(FlutterUi.textOnPage(page, name)).isAttached();
+        assertThat(page).hasTitle(name);
+    }
+
+    @Test
+    @Order(3)
     void producerListShowsDatabaseContent(Page page) {
         JsonObject viewData = GraphQl.query("""
                 query ($code: String!) {
