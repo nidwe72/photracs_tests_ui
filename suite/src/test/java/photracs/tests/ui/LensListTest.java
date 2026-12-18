@@ -55,10 +55,12 @@ class LensListTest {
                 "grpMounts", "cameraLensMounts", "lensMountMappings", "lensShutters", // Shutters since A4b (V0037)
                 "imageFormats", // Image Formats since B2 (V0046)
                 "grpCompanies", "companies", "cameraProducers", "brands", // Brands since B6 (V0050)
+                "grpConstruction", "constructions", "constructionTypes", "patents", // Construction since B8 (V0057)
                 "grpSources", "sources", // Sources since B5 (V0041)
                 "grpMasterData", "filterSystems", "lensHoods", "focusDrives", // Master data since B3 (V0052)
+                "lensFeatures", // Lens Features since B8 (V0057)
                 "grpCameras", "cameras", "Nikon", "Minolta", "chinonCameras"),
-                views.subList(0, 23), views.toString());
+                views.subList(0, 28), views.toString());
     }
 
     @Test

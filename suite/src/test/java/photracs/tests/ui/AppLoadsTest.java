@@ -7,7 +7,6 @@ import com.microsoft.playwright.Page;
 import cyrodracs.testkit.EntityList;
 import cyrodracs.testkit.FlutterUi;
 import cyrodracs.testkit.GraphQl;
-import cyrodracs.testkit.TestIds;
 import cyrodracs.testkit.UiTest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
@@ -53,7 +52,7 @@ class AppLoadsTest {
         int count = 0;
         for (JsonElement v : views) {
             JsonObject view = v.getAsJsonObject();
-            assertThat(page.getByTestId(TestIds.menu(view.get("code").getAsString()))).isAttached();
+            assertThat(FlutterUi.menuNode(page, view.get("code").getAsString())).isAttached();
             count++;
             if (view.has("children") && view.get("children").isJsonArray()) {
                 count += assertMenuNodes(page, view.getAsJsonArray("children"));

@@ -139,6 +139,23 @@ public final class FlutterUi {
      * Nodes already inside the window are left alone; a node scrolled away
      * at the top is brought back the same way.
      */
+    /**
+     * The menu node of a view. Flutter builds the menu list only near the
+     * window, so a node far below (the e2e group since the menu grew in lens
+     * model update B8) is not in the page until the menu is scrolled down to it.
+     */
+    public static Locator menuNode(Page page, String view) {
+        Locator node = page.getByTestId(TestIds.menu(view));
+        var size = page.viewportSize();
+        for (int i = 0; i < 20 && node.count() == 0 && size != null; i++) {
+            page.mouse().move(100, size.height / 2.0);
+            page.mouse().wheel(0, 300);
+            page.waitForTimeout(200);
+        }
+        node.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        return node;
+    }
+
     public static void scrollMenuIntoWindow(Locator node) {
         Page page = node.page();
         var size = page.viewportSize();

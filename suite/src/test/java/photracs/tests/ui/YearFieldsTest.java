@@ -84,15 +84,16 @@ class YearFieldsTest {
         assertEquals("2026", form.field("fromEarliest").value());
 
         // The form is longer since W8: focusing a field below scrolls toLatest up, so its grid fits; since B2
-        // (V0046, format and image circle before the note) it is `design`, one row above where the note was
-        FlutterUi.focusInput(page, form.field("design").locator());
+        // (V0046, format and image circle before the note) it was `design`; since B8 (V0057, the counts and the
+        // design left the model form) it is `imageCircleMm`, below the format
+        FlutterUi.focusInput(page, form.field("imageCircleMm").locator());
         yearTo.openYearGrid();
         FlutterUi.waitForGraphQl(page, "CheckDataForm", () -> yearTo.pickYear(2020));
         assertEquals("Must not be before fromEarliest.", yearTo.message());
         form.saveBlocked();
 
         yearTo.fill(String.valueOf(Year.now().getValue() + 2));
-        form.field("elements").focusAndWaitForCheck(); // a field on screen below (the form is longer since W8)
+        form.field("imageCircleMm").focusAndWaitForCheck(); // a field on screen below (elements until B8)
         assertEquals(RANGE, yearTo.message());
         form.discard();
     }

@@ -286,6 +286,8 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 -- lists E2E Validity and E2E Validity producers open the two forms (UI tests,
 -- CW51A W5b). The two year fields bind the model's fromEarliest and toLatest
 -- (lens model update A2c; year and yearTo before).
+-- The text field e2eVDesign binds the model's datingReason since lens model
+-- update B8 (the design column of the model was dropped, V0058).
 (100500, 'e2eValidity', NULL, -1, 'DataForm'),
 (100501, 'e2eValidity_entity', 'CAMERA_LENS_MODEL', 100500, 'DataFormEntityType'),
 (100502, 'E2E validity', NULL, 100500, 'DataFormLabel'),
@@ -313,7 +315,7 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100547, 'e2eYearToNotBeforeYear', NULL, 100546, 'ValidityExpressionRef'),
 (100580, 'e2eVDesign', NULL, 100500, 'DataFormElement'),
 (100581, 'e2eVDesign_type', 'INPUT_STRING', 100580, 'DataFormElementType'),
-(100582, 'design', NULL, 100580, 'DataBinding'),
+(100582, 'datingReason', NULL, 100580, 'DataBinding'),
 (100585, 'true', NULL, 100580, 'Editable'),
 (100586, 'e2eVDesignRule', NULL, 100580, 'ValidityRule'),
 (100587, 'e2eDesignCheck', NULL, 100586, 'ValidityExpressionRef'),
@@ -352,7 +354,7 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100660, 'e2eDesignCheck', NULL, -1, 'Expression'),
 (100661, 'INJECTABLE_CLASS', 'INJECTABLE_CLASS', 100660, 'ExpressionType'),
 (100662, 'BOOLEAN_VALUE', 'BOOLEAN_VALUE', 100660, 'InjectableBaseClass'),
-(100663, 'private String message; @Override public void execute() { CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); String s = m == null ? null : m.getDesign(); if ("crash".equals(s)) throw new IllegalStateException("design rule crashed"); if ("none".equals(s)) return; message = "Design " + s + " is not allowed."; setResult(!"bad".equals(s)); } @Override public String getMessage() { return message; }', NULL, 100660, 'ExpressionBody'),
+(100663, 'private String message; @Override public void execute() { CameraLensModel m = (CameraLensModel) getInjectionContext().getEditorEntity(); String s = m == null ? null : m.getDatingReason(); if ("crash".equals(s)) throw new IllegalStateException("design rule crashed"); if ("none".equals(s)) return; message = "Design " + s + " is not allowed."; setResult(!"bad".equals(s)); } @Override public String getMessage() { return message; }', NULL, 100660, 'ExpressionBody'),
 (100664, 'Test: crashes on crash, no answer on none, false on bad (message computed in execute)', NULL, 100660, 'ExpressionDescription'),
 (100670, 'e2eDesignVisibleByName', NULL, -1, 'Expression'),
 (100671, 'INJECTABLE_SNIPPET', 'INJECTABLE_SNIPPET', 100670, 'ExpressionType'),
