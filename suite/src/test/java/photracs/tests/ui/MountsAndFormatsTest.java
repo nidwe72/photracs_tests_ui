@@ -149,10 +149,12 @@ class MountsAndFormatsTest {
         }
         picture(page, "ad-mount-off-adapter-system.png");
 
-        // the row is removed; on the next opening the table is gone
+        // the row is removed: the table disappears at once (LB5, gridElement.md G9.8.3),
+        // and it stays gone on the next opening
         String body = adapters.deleteRow(adapterId);
         assertFalse(body.contains("\"errors\""), body);
-        page.waitForCondition(() -> adapters.rowCount("note") == 0);
+        page.waitForCondition(() -> !tableShown(page));
+        assertFalse(tableShown(page), "no adapters and not an adapter system: hidden right away");
         moved.back(0);
         EntityList.current(page, "cameraLensMounts").filter("name", "");
         EntityForm empty = openMount(page, T4, T4_ID);

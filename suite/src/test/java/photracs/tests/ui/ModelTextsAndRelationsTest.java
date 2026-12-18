@@ -5,6 +5,7 @@ import cyrodracs.testkit.EntityForm;
 import cyrodracs.testkit.EntityList;
 import cyrodracs.testkit.FlutterUi;
 import cyrodracs.testkit.FormGrid;
+import cyrodracs.testkit.TestIds;
 import cyrodracs.testkit.UiTest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.TestInstance;
 import java.nio.file.Paths;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -86,6 +88,36 @@ class ModelTextsAndRelationsTest {
         assertEquals("Summicron-R 50 mm f/2 (1964)", relations.cellText(300, "toModel"));
         assertEquals("PROBABLE", relations.cellText(300, "certainty"));
         picture(page, "b7-model-relation.png");
+        model.back(0);
+    }
+
+    /**
+     * LB6 (V0066, LQ2) and LB3 (V0065): the older Summicron-R 50 (model
+     * 6274, 1964) shows relation 300 from its successor 6275 in the
+     * read-only table relationsTo; neither that table nor the model's lens
+     * list offers "+", edit or delete.
+     */
+    @Test
+    @Order(3)
+    void theOlderModelShowsTheRelationToItReadOnly(Page page) {
+        EntityForm model = openModel(page, "Summicron-R 50 mm f/2", 6274);
+        FormGrid to = model.grid("relationsTo");
+        FlutterUi.scrollIntoWindow(to.cell(300, "kind"), to.grid());
+        assertEquals(1, to.rowCount("kind"));
+        assertEquals("SUCCESSOR", to.cellText(300, "kind"));
+        assertTrue(to.cellText(300, "fromModel").startsWith("Summicron-R 50 mm f/2"), to.cellText(300, "fromModel"));
+        assertEquals("PROBABLE", to.cellText(300, "certainty"));
+        assertFalse(to.hasAdd(), "read-only: no '+'");
+        assertEquals(0, page.getByTestId(TestIds.rowAction(FORM + ".relationsTo", 300, "edit")).count());
+        assertEquals(0, page.getByTestId(TestIds.rowAction(FORM + ".relationsTo", 300, "delete")).count());
+        picture(page, "lb6-model-relations-to.png");
+
+        FormGrid lenses = model.grid("lenses");
+        lenses.grid().waitFor();
+        page.waitForCondition(() -> lenses.rowIds("version").size() == 2); // the model's two lenses
+        assertFalse(lenses.hasAdd(), "the model's lens list: no '+'");
+        assertEquals(java.util.List.of(), FlutterUi.idsMatching(page, "grid." + FORM + ".lenses.row.", ".delete"),
+                "the model's lens list is read-only (LB3): no delete icon");
         model.back(0);
     }
 }

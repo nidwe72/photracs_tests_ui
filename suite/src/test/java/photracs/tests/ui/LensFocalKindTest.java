@@ -72,8 +72,10 @@ class LensFocalKindTest {
 
         chooseKind(page, form, "UNIFOCAL");
         page.waitForCondition(() -> !shown(page, "focalTo") && !shown(page, "apertureTo"));
+        assertEquals("Sony", form.field("company").value(), "the read-only relay keeps its value (LB2)");
         chooseKind(page, form, "VARIOFOCAL");
         page.waitForCondition(() -> shown(page, "focalTo") && shown(page, "apertureTo"));
+        assertEquals("Sony", form.field("company").value(), "the read-only relay keeps its value (LB2)");
         assertEquals("70", form.field("focalTo").value(), "the value survives the round trip (R4-2)");
         assertEquals("2.8", form.field("apertureTo").value());
 

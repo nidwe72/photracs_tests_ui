@@ -134,6 +134,7 @@ class WalkThroughTest {
 
     static List<Grid> grids() {
         return CONFIG.grids().stream()
+                .filter(g -> !g.element().readOnly())
                 .filter(g -> g.element().allowAdd() && g.element().dataFormRef() != null)
                 .filter(g -> CONFIG.listOpening(g.form().code()).isPresent())
                 // a table a visibility rule may hide is not walked: the lens form's option table shows only for
@@ -161,5 +162,21 @@ class WalkThroughTest {
     @Order(3)
     void gridRowAddAndDelete(Grid grid) {
         walk.addAndDeleteGridRow(grid);
+    }
+
+    /** Read-only tables (gridElement.md G9.8.4: Editable false) of forms a list opens, without a visibility rule. */
+    static List<Grid> readOnlyGrids() {
+        return CONFIG.grids().stream()
+                .filter(g -> g.element().readOnly())
+                .filter(g -> CONFIG.listOpening(g.form().code()).isPresent())
+                .filter(g -> !g.element().hasVisibilityRule())
+                .toList();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("readOnlyGrids")
+    @Order(4)
+    void readOnlyGridHasNoActions(Grid grid) {
+        walk.readOnlyGridHasNoActions(grid);
     }
 }

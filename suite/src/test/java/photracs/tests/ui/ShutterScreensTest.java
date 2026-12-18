@@ -136,6 +136,54 @@ class ShutterScreensTest {
         EntityList.current(page, "lenses").filter("version.model.name", "");
     }
 
+    /**
+     * LB4 (gridElement.md G9.8.2): an option typed into a new lens on the
+     * Shutter mount waits as a pending row; the mount is switched to M42
+     * before the first save, so the table is hidden and the save drops the
+     * row. Reopened, the lens has no option (the table stays hidden). The
+     * lens is deleted again.
+     */
+    @Test
+    @Order(7)
+    void aPendingOptionOfANewLensSwitchedOffTheShutterMountIsNotSaved(Page page) {
+        EntityForm form = newTelastanLens(page);
+        FlutterUi.waitForGraphQl(page, "Evaluate",
+                () -> form.field("mount").choose("Shutter (leaf shutter)", "Shutter"));
+        FlutterUi.nextFrames(page);
+        page.waitForCondition(() -> tableShown(page));
+        EntityForm option = form.grid(TABLE).add("lensShutterOptionForm");
+        option.field("size").choose("Compur · 1");
+        option.field("certainty").choose("PROBABLE");
+        EntityForm back = option.keepAsPending(FORM);
+        page.waitForCondition(() -> tableShown(page));
+        assertEquals(1, back.grid(TABLE).pendingIds("certainty").size(), "one pending option");
+
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> back.field("mount").choose("M42 (Zeiss Ikon)", "m42"));
+        FlutterUi.nextFrames(page);
+        page.waitForCondition(() -> !tableShown(page));
+        back.field("generation").choose("unknown");
+        FlutterUi.waitForGraphQl(page, "Evaluate", () -> back.field("focalKind").choose("UNKNOWN"));
+        FlutterUi.nextFrames(page);
+        back.field("applicationArea").choose("CAMERA");
+        back.field("datingCertainty").choose("UNKNOWN");
+        back.field("mountCertainty").choose("PROBABLE");
+        back.field("apertureMechanism").choose("UNKNOWN");
+        int id = savedId(back.save());
+        EntityForm.current(page, "lensVersionForm").back(0);
+        EntityList.current(page, "lensModels").filter("name", "");
+
+        EntityForm saved = openLens(page, TELASTAN, id);
+        page.getByTestId("field." + FORM + ".mountCertainty").waitFor();
+        FlutterUi.nextFrames(page);
+        assertFalse(tableShown(page), "no option was saved, so the table of the M42 lens stays hidden");
+        saved.back(0);
+        EntityList lenses = EntityList.current(page, "lenses");
+        lenses.filter("version.model.name", TELASTAN);
+        String deleted = lenses.delete(id);
+        assertFalse(deleted.contains("\"errors\""), deleted + " (a saved option would block the delete)");
+        lenses.filter("version.model.name", "");
+    }
+
     /** A new lens of the Telastan, added in its version's lens table (as LensFocalKindTest; VS). */
     private static EntityForm newTelastanLens(Page page) {
         EntityList models = EntityList.open(page, "lensModels");
@@ -206,7 +254,9 @@ class ShutterScreensTest {
         // the option is removed, then the lens can be deleted
         String body = options.deleteRow(optionId);
         assertFalse(body.contains("\"errors\""), body);
-        page.waitForCondition(() -> options.rowCount("certainty") == 0);
+        // the last leftover row is gone: the table disappears at once (LB5, gridElement.md G9.8.3)
+        page.waitForCondition(() -> !tableShown(page));
+        assertFalse(tableShown(page), "no option left and not on Shutter: hidden right away");
         moved.back(0);
         EntityList lenses = EntityList.current(page, "lenses");
         lenses.filter("version.model.name", TELASTAN);

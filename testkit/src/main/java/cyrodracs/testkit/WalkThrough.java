@@ -165,6 +165,38 @@ public final class WalkThrough {
         outcome.finish();
     }
 
+    /**
+     * A read-only table (gridElement.md G9.8.4), in the first record of a
+     * list that opens its form: no "+", and none of the rows it shows has
+     * an edit or delete icon. The rows are awaited for a moment; a first
+     * record without rows checks "+" only.
+     */
+    public void readOnlyGridHasNoActions(Grid grid) {
+        KnownGaps.Outcome outcome = gaps.outcome();
+        View view = config.listOpening(grid.form().code()).orElseThrow(
+                () -> new AssertionError("no list opens form " + grid.form().code()));
+        EntityList list = EntityList.open(page, view.code());
+        List<String> parents = list.rowIds(view.columns().get(0).key());
+        assertFalse(parents.isEmpty(), view.code() + ": no record to open");
+        String parentForm = openRow(view.code(), parents.get(0));
+        assertEquals(grid.form().code(), parentForm, view.code() + ": form of the first record");
+        FormGrid table = EntityForm.current(page, parentForm).grid(grid.element().code());
+        String column = grid.element().columns().get(0).key();
+        table.grid().waitFor(ATTACHED);
+        try {
+            page.waitForCondition(() -> !table.rowIds(column).isEmpty(),
+                    new Page.WaitForConditionOptions().setTimeout(3000));
+        } catch (RuntimeException noRows) {
+            // a record without rows: only "+" can be checked
+        }
+        assertFalse(table.hasAdd(), grid.scope() + ": a read-only table shows '+'");
+        String prefix = "grid." + grid.scope() + ".row.";
+        assertEquals(List.of(), FlutterUi.idsMatching(page, prefix, ".edit"), grid.scope() + ": edit icons");
+        assertEquals(List.of(), FlutterUi.idsMatching(page, prefix, ".delete"), grid.scope() + ": delete icons");
+        EntityForm.current(page, parentForm).back(0);
+        outcome.finish();
+    }
+
     // --- steps ------------------------------------------------------------
 
     /** Clicks a row's edit icon, waits for the form's data and returns the code of the form that opened. */

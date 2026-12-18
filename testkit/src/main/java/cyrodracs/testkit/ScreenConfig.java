@@ -37,6 +37,8 @@ public final class ScreenConfig {
                           String parentReference, boolean hasVisibilityRule,
                           boolean hasEditabilityRule, List<Column> columns, List<String> options) {
         public boolean isGrid() { return "GRID".equals(type); }
+        /** A read-only table: a GRID that is not editable shows no "+", edit or delete (gridElement.md G9.8.4). */
+        public boolean readOnly() { return isGrid() && !editable; }
         /** Bound to an attribute of the form's own entity (no dot), so the user is meant to set it. */
         public boolean hasOwnBinding() { return dataBinding != null && !dataBinding.contains("."); }
     }
