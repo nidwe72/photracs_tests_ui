@@ -10,3 +10,8 @@ migrations (cyrodracs/tools/apply-migrations.sh); its ledger table
 db_migration records them (the ledger is the source of truth; this line
 is updated by hand). Applied (2026-12-18): V0000 baseline to
 V0066 model relations to (67 scripts, see db_migration).
+2026-12-19 (separation S1): the scripts live in two folders,
+cyrodracs/src/main/resources/db/migrations (V, framework) and
+db/migrations-app (A, application), one number sequence. The app scripts
+up to 0066 were moved unchanged from V to A names; their ledger rows keep
+the V names, so the snapshot did not change.

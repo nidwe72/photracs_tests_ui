@@ -172,7 +172,7 @@ MVN_RC=$?
 SECS=$(( $(date +%s) - START ))
 
 # --- summary from the surefire reports -------------------------------------
-snap="migrations $(sqlite3 "$SNAPSHOT" "SELECT max(version) FROM db_migration" 2>/dev/null || echo "?") ($(sha256sum "$SNAPSHOT" | cut -c1-12))"
+snap="migrations $(sqlite3 "$SNAPSHOT" "SELECT max(substr(version, 2)) FROM db_migration" 2>/dev/null || echo "?") ($(sha256sum "$SNAPSHOT" | cut -c1-12))"
 echo "UI tests  snapshot $snap  backend $(short_head "$BACKEND_REPO")$(dirty_mark "$BACKEND_REPO")  frontend $(short_head "$FRONTEND_REPO")$(dirty_mark "$FRONTEND_REPO")"
 python3 - "$HERE/suite/target/surefire-reports" "$RUN_DIR" "$SECS" <<'PY'
 import glob, os, sys, xml.etree.ElementTree as ET
