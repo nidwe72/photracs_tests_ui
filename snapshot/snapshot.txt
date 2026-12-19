@@ -15,3 +15,7 @@ cyrodracs/src/main/resources/db/migrations (V, framework) and
 db/migrations-app (A, application), one number sequence. The app scripts
 up to 0066 were moved unchanged from V to A names; their ledger rows keep
 the V names, so the snapshot did not change.
+2026-12-19 (separation S2c): V0067 entity type kinds text applied (68
+scripts): the types DataFormEntityType, EntityProviderEntityType and
+EntityRendererEntityType have java_type java.lang.String (the enum is
+gone); no configuration row changed.
