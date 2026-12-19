@@ -4,8 +4,21 @@
 # a short summary. Spec: cyrodracs_docs/docs/specs/testing.md (T5).
 set -uo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WORKSPACE="$(cd "$HERE/.." && pwd)"
+HERE="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# --- workspace (cyrodracs_docs dev/howtos.md, "Find the workspace from a script or test")
+find_workspace() {
+  if [ -n "${CYRODRACS_WORKSPACE:-}" ]; then
+    (CDPATH= cd -- "$CYRODRACS_WORKSPACE" && pwd) && return
+    echo "run.sh: CYRODRACS_WORKSPACE=$CYRODRACS_WORKSPACE is not a folder" >&2; return 1
+  fi
+  local d="$HERE"
+  while [ "$d" != / ]; do
+    [ -d "$d/cyrodracs_db" ] && { echo "$d"; return 0; }
+    d="$(dirname "$d")"
+  done
+  echo "run.sh: workspace not found (no cyrodracs_db/ above $HERE; set CYRODRACS_WORKSPACE)" >&2; return 1
+}
+WORKSPACE="$(find_workspace)" || exit 2
 BACKEND_REPO="$WORKSPACE/cyrodracs"
 FRONTEND_REPO="$WORKSPACE/cyrodracs_frontend"
 FLUTTER="${FLUTTER:-$WORKSPACE/../flutter/bin/flutter}"
@@ -19,6 +32,7 @@ DART_DEFINES=(--dart-define=E2E=true "--dart-define=BACKEND_URL=$BACKEND_URL")
 
 CACHE="$HERE/.cache"
 SNAPSHOT="${PHOTRACS_SNAPSHOT:-$HERE/snapshot/photracs.db}"
+[[ "$SNAPSHOT" = /* ]] || SNAPSHOT="$PWD/$SNAPSHOT"   # relative to the caller's folder
 TEST_CONFIG="$HERE/snapshot/test-config.sql"
 RUN_ID="$(date +%Y-%m-%dT%H-%M-%S)"
 RUN_DIR="$HERE/artifacts/$RUN_ID"
