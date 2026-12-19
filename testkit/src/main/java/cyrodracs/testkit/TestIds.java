@@ -49,6 +49,8 @@ public final class TestIds {
     public static String configTreeNode(String code) { return "configTree.node." + code; }
     /** Admin tab, "Config editor": the Entity drop-down of the open node. */
     public static final String CONFIG_EDITOR_ENTITY = "configEditor.entity";
+    /** Expression editor dialog: the import block above the code (served by the backend). */
+    public static final String EXPRESSION_EDITOR_IMPORTS = "expressionEditor.imports";
 
     /** Notice above open forms after a configuration change, and its "Reload form" button. */
     public static final String NOTICE_CONFIG_CHANGED = "notice.configChanged";
