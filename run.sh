@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# side: app
 # UI tests of the photracs app: build if needed, start backend + web build
 # on a fresh copy of the snapshot DB, run the tests, stop everything, print
 # a short summary. Spec: cyrodracs_docs/docs/specs/testing.md (T5).
@@ -19,8 +20,8 @@ find_workspace() {
   echo "run.sh: workspace not found (no cyrodracs_db/ above $HERE; set CYRODRACS_WORKSPACE)" >&2; return 1
 }
 WORKSPACE="$(find_workspace)" || exit 2
-BACKEND_REPO="$WORKSPACE/cyrodracs"
-APP_PROJECT="$BACKEND_REPO/photracs"   # the photracs backend (separation phase S4c1)
+FRAMEWORK="$WORKSPACE/cyrodracs"      # the framework repo (installed as a jar)
+APP_PROJECT="$WORKSPACE/photracs"      # the photracs backend repo (separation phase E2)
 FRONTEND_REPO="$WORKSPACE/cyrodracs_frontend"
 FLUTTER="${FLUTTER:-$WORKSPACE/../flutter/bin/flutter}"
 [ -x "$FLUTTER" ] || FLUTTER="$(command -v flutter || true)"
@@ -75,7 +76,7 @@ while [ $# -gt 0 ]; do
     --rebuild) REBUILD=1 ;;
     --keep-running) KEEP=1 ;;
     --headed) HEADED=1 ;;
-    --refresh-snapshot) echo "--refresh-snapshot was removed (framework phase A0b): the snapshot is the test database and gets changes only as numbered migrations (cyrodracs/photracs/tools/apply-migrations.sh)"; exit 2 ;;
+    --refresh-snapshot) echo "--refresh-snapshot was removed (framework phase A0b): the snapshot is the test database and gets changes only as numbered migrations (photracs/tools/apply-migrations.sh)"; exit 2 ;;
     --help|-h) usage; exit 0 ;;
     --) shift; FILTER="${1:-}"; break ;;
     *) echo "unknown option: $1 (see --help)"; exit 2 ;;
@@ -110,14 +111,18 @@ code_key() {
   } | sha256sum | cut -c1-16
 }
 
-# Backend: the photracs jar (cyrodracs/photracs) on the installed framework
-# jar. The key covers the whole cyrodracs repo, framework and photracs.
+# Backend: the photracs jar (repo photracs) on the installed framework jar
+# (repo cyrodracs). One key over both repos, so a framework-only change
+# rebuilds too (same as photracs/dev-app.sh).
+for r in "$FRAMEWORK" "$APP_PROJECT"; do
+  [ -d "$r/.git" ] || fail "repo $r not found"
+done
 BACKEND_JAR="$CACHE/backend.jar"
-key="$(code_key "$BACKEND_REPO" "")"
+key="$(echo "$(code_key "$FRAMEWORK" "") $(code_key "$APP_PROJECT" "")" | sha256sum | cut -c1-16)"
 if [ $REBUILD = 1 ] || [ ! -f "$BACKEND_JAR" ] || [ "$(cat "$CACHE/backend.key" 2>/dev/null)" != "$key" ]; then
   echo "building backend ..."
   { "$APP_PROJECT/tools/ensure-framework.sh" $([ $REBUILD = 1 ] && echo --force) \
-      && (cd "$APP_PROJECT" && ../mvnw -q package -DskipTests); } > "$RUN_DIR/backend-build.log" 2>&1 \
+      && (cd "$APP_PROJECT" && ./mvnw -q package -DskipTests); } > "$RUN_DIR/backend-build.log" 2>&1 \
     || fail "backend build (see backend-build.log)"
   jar="$(ls "$APP_PROJECT"/target/photracs-*.jar 2>/dev/null | grep -v plain | head -1)"
   [ -n "$jar" ] || fail "backend build produced no jar"
@@ -191,7 +196,7 @@ SECS=$(( $(date +%s) - START ))
 
 # --- summary from the surefire reports -------------------------------------
 snap="migrations $(sqlite3 "$SNAPSHOT" "SELECT max(substr(version, 2)) FROM db_migration" 2>/dev/null || echo "?") ($(sha256sum "$SNAPSHOT" | cut -c1-12))"
-echo "UI tests  snapshot $snap  backend $(short_head "$BACKEND_REPO")$(dirty_mark "$BACKEND_REPO")  frontend $(short_head "$FRONTEND_REPO")$(dirty_mark "$FRONTEND_REPO")"
+echo "UI tests  snapshot $snap  framework $(short_head "$FRAMEWORK")$(dirty_mark "$FRAMEWORK")  photracs $(short_head "$APP_PROJECT")$(dirty_mark "$APP_PROJECT")  frontend $(short_head "$FRONTEND_REPO")$(dirty_mark "$FRONTEND_REPO")"
 python3 - "$HERE/suite/target/surefire-reports" "$RUN_DIR" "$SECS" <<'PY'
 import glob, os, sys, xml.etree.ElementTree as ET
 reports, run_dir, secs = sys.argv[1], sys.argv[2], sys.argv[3]

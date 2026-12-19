@@ -12,8 +12,9 @@ Spec: `../cyrodracs_docs/docs/specs/testing.md`.
 ./run.sh --help             # all options
 ```
 
-`run.sh` builds the backend (`../cyrodracs`) and the web app
-(`../cyrodracs_frontend`) only when their code changed, starts both on
+`run.sh` builds the backend (`../photracs`, after installing the framework
+jar from `../cyrodracs`) and the web app (`../cyrodracs_frontend`) only when
+their code changed, starts both on
 ports 8181/8282 against a fresh copy of `snapshot/photracs.db`, runs the
 tests and stops everything. Failed tests leave `screenshot.png` and
 `trace.zip` under `artifacts/<run>/<test>/`; every run keeps its logs in
@@ -28,7 +29,7 @@ Needs: JDK 17+, Maven, Google Chrome, Python 3, the Flutter SDK
 |---|---|
 | `testkit/` | framework part (`cyrodracs.testkit`): JUnit extension, Flutter helpers, GraphQL client. Must not reference photracs; later moves to the framework. |
 | `suite/` | the photracs tests (`photracs.tests.ui`) |
-| `snapshot/` | test data: `photracs.db` (the only test database, also for the backend tests) + `snapshot.txt` (origin). Changes only through numbered migrations (`cyrodracs/tools/apply-migrations.sh`), never copied from the dev DB. |
+| `snapshot/` | test data: `photracs.db` (the only test database, also for the backend tests) + `snapshot.txt` (origin). Changes only through numbered migrations (`../photracs/tools/apply-migrations.sh`), never copied from the dev DB. |
 
 ## Writing a test
 
