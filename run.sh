@@ -22,7 +22,8 @@ find_workspace() {
 WORKSPACE="$(find_workspace)" || exit 2
 FRAMEWORK="$WORKSPACE/cyrodracs"      # the framework repo (installed as a jar)
 APP_PROJECT="$WORKSPACE/photracs"      # the photracs backend repo (separation phase E2)
-FRONTEND_REPO="$WORKSPACE/cyrodracs_frontend"
+FRONTEND_APP="$WORKSPACE/photracs_frontend"   # the web app (repo split E5a)
+FRONTEND_LIB="$WORKSPACE/cyrodracs_frontend"   # the framework library it builds on
 FLUTTER="${FLUTTER:-$WORKSPACE/../flutter/bin/flutter}"
 [ -x "$FLUTTER" ] || FLUTTER="$(command -v flutter || true)"
 
@@ -129,13 +130,26 @@ if [ $REBUILD = 1 ] || [ ! -f "$BACKEND_JAR" ] || [ "$(cat "$CACHE/backend.key" 
   cp "$jar" "$BACKEND_JAR" && echo "$key" > "$CACHE/backend.key"
 fi
 
+# Web app: photracs_frontend on the library cyrodracs_frontend through the
+# app's ignored pubspec_overrides.yaml (version rule ED). One key over app,
+# library, the override's content (ignored, so code_key misses it) and the
+# defines; photracs_frontend/tools/prepare-build.sh writes the override if
+# missing (only when the library exists) and copies the library HEAD's
+# pubspec.lock before pub get (same as photracs/dev-app.sh).
+[ -d "$FRONTEND_APP/.git" ] || fail "repo $FRONTEND_APP not found"
 WEB_DIR="$CACHE/web"
-key="$(code_key "$FRONTEND_REPO" "${DART_DEFINES[*]}")"
+web_key() {
+  echo "$(code_key "$FRONTEND_APP" "") $(code_key "$FRONTEND_LIB" "")" \
+    "$(cat "$FRONTEND_APP/pubspec_overrides.yaml" 2>/dev/null || echo no-override)" \
+    "${DART_DEFINES[*]}" | sha256sum | cut -c1-16
+}
+key="$(web_key)"
 if [ $REBUILD = 1 ] || [ ! -f "$WEB_DIR/index.html" ] || [ "$(cat "$CACHE/web.key" 2>/dev/null)" != "$key" ]; then
   echo "building web app ..."
-  (cd "$FRONTEND_REPO" && "$FLUTTER" build web --release "${DART_DEFINES[@]}" --output "$WEB_DIR") \
+  { FLUTTER="$FLUTTER" "$FRONTEND_APP/tools/prepare-build.sh" \
+      && (cd "$FRONTEND_APP" && "$FLUTTER" build web --release "${DART_DEFINES[@]}" --output "$WEB_DIR"); } \
     > "$RUN_DIR/web-build.log" 2>&1 || fail "web build (see web-build.log)"
-  echo "$key" > "$CACHE/web.key"
+  web_key > "$CACHE/web.key"
 fi
 
 # --- fresh DB copy + start --------------------------------------------------
@@ -196,7 +210,7 @@ SECS=$(( $(date +%s) - START ))
 
 # --- summary from the surefire reports -------------------------------------
 snap="migrations $(sqlite3 "$SNAPSHOT" "SELECT max(substr(version, 2)) FROM db_migration" 2>/dev/null || echo "?") ($(sha256sum "$SNAPSHOT" | cut -c1-12))"
-echo "UI tests  snapshot $snap  framework $(short_head "$FRAMEWORK")$(dirty_mark "$FRAMEWORK")  photracs $(short_head "$APP_PROJECT")$(dirty_mark "$APP_PROJECT")  frontend $(short_head "$FRONTEND_REPO")$(dirty_mark "$FRONTEND_REPO")"
+echo "UI tests  snapshot $snap  framework $(short_head "$FRAMEWORK")$(dirty_mark "$FRAMEWORK")  photracs $(short_head "$APP_PROJECT")$(dirty_mark "$APP_PROJECT")  web app $(short_head "$FRONTEND_APP")$(dirty_mark "$FRONTEND_APP")  library $(short_head "$FRONTEND_LIB")$(dirty_mark "$FRONTEND_LIB")"
 python3 - "$HERE/suite/target/surefire-reports" "$RUN_DIR" "$SECS" <<'PY'
 import glob, os, sys, xml.etree.ElementTree as ET
 reports, run_dir, secs = sys.argv[1], sys.argv[2], sys.argv[3]

@@ -13,8 +13,9 @@ Spec: `../cyrodracs_docs/docs/specs/testing.md`.
 ```
 
 `run.sh` builds the backend (`../photracs`, after installing the framework
-jar from `../cyrodracs`) and the web app (`../cyrodracs_frontend`) only when
-their code changed, starts both on
+jar from `../cyrodracs`) and the web app (`../photracs_frontend` on the
+library `../cyrodracs_frontend`, through the app's ignored
+`pubspec_overrides.yaml`) only when their code changed, starts both on
 ports 8181/8282 against a fresh copy of `snapshot/photracs.db`, runs the
 tests and stops everything. Failed tests leave `screenshot.png` and
 `trace.zip` under `artifacts/<run>/<test>/`; every run keeps its logs in
