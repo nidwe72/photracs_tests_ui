@@ -20,6 +20,7 @@ find_workspace() {
 }
 WORKSPACE="$(find_workspace)" || exit 2
 BACKEND_REPO="$WORKSPACE/cyrodracs"
+APP_PROJECT="$BACKEND_REPO/photracs"   # the photracs backend (separation phase S4c1)
 FRONTEND_REPO="$WORKSPACE/cyrodracs_frontend"
 FLUTTER="${FLUTTER:-$WORKSPACE/../flutter/bin/flutter}"
 [ -x "$FLUTTER" ] || FLUTTER="$(command -v flutter || true)"
@@ -74,7 +75,7 @@ while [ $# -gt 0 ]; do
     --rebuild) REBUILD=1 ;;
     --keep-running) KEEP=1 ;;
     --headed) HEADED=1 ;;
-    --refresh-snapshot) echo "--refresh-snapshot was removed (framework phase A0b): the snapshot is the test database and gets changes only as numbered migrations (cyrodracs/tools/apply-migrations.sh)"; exit 2 ;;
+    --refresh-snapshot) echo "--refresh-snapshot was removed (framework phase A0b): the snapshot is the test database and gets changes only as numbered migrations (cyrodracs/photracs/tools/apply-migrations.sh)"; exit 2 ;;
     --help|-h) usage; exit 0 ;;
     --) shift; FILTER="${1:-}"; break ;;
     *) echo "unknown option: $1 (see --help)"; exit 2 ;;
@@ -109,13 +110,16 @@ code_key() {
   } | sha256sum | cut -c1-16
 }
 
+# Backend: the photracs jar (cyrodracs/photracs) on the installed framework
+# jar. The key covers the whole cyrodracs repo, framework and photracs.
 BACKEND_JAR="$CACHE/backend.jar"
 key="$(code_key "$BACKEND_REPO" "")"
 if [ $REBUILD = 1 ] || [ ! -f "$BACKEND_JAR" ] || [ "$(cat "$CACHE/backend.key" 2>/dev/null)" != "$key" ]; then
   echo "building backend ..."
-  (cd "$BACKEND_REPO" && ./mvnw -q package -DskipTests) > "$RUN_DIR/backend-build.log" 2>&1 \
+  { "$APP_PROJECT/tools/ensure-framework.sh" $([ $REBUILD = 1 ] && echo --force) \
+      && (cd "$APP_PROJECT" && ../mvnw -q package -DskipTests); } > "$RUN_DIR/backend-build.log" 2>&1 \
     || fail "backend build (see backend-build.log)"
-  jar="$(ls "$BACKEND_REPO"/target/*.jar 2>/dev/null | grep -v plain | head -1)"
+  jar="$(ls "$APP_PROJECT"/target/photracs-*.jar 2>/dev/null | grep -v plain | head -1)"
   [ -n "$jar" ] || fail "backend build produced no jar"
   cp "$jar" "$BACKEND_JAR" && echo "$key" > "$CACHE/backend.key"
 fi
