@@ -135,7 +135,9 @@ fi
 # library, the override's content (ignored, so code_key misses it) and the
 # defines; photracs_frontend/tools/prepare-build.sh writes the override if
 # missing (only when the library exists) and copies the library HEAD's
-# pubspec.lock before pub get (same as photracs/dev-app.sh).
+# pubspec.lock before pub get; after the build prepare-build.sh --restore
+# puts back the app's committed lock, so git status stays clean (same as
+# photracs/dev-app.sh, DP1).
 [ -d "$FRONTEND_APP/.git" ] || fail "repo $FRONTEND_APP not found"
 WEB_DIR="$CACHE/web"
 web_key() {
@@ -148,7 +150,11 @@ if [ $REBUILD = 1 ] || [ ! -f "$WEB_DIR/index.html" ] || [ "$(cat "$CACHE/web.ke
   echo "building web app ..."
   { FLUTTER="$FLUTTER" "$FRONTEND_APP/tools/prepare-build.sh" \
       && (cd "$FRONTEND_APP" && "$FLUTTER" build web --release "${DART_DEFINES[@]}" --output "$WEB_DIR"); } \
-    > "$RUN_DIR/web-build.log" 2>&1 || fail "web build (see web-build.log)"
+    > "$RUN_DIR/web-build.log" 2>&1
+  wrc=$?
+  "$FRONTEND_APP/tools/prepare-build.sh" --restore >> "$RUN_DIR/web-build.log" 2>&1 \
+    || fail "could not restore photracs_frontend/pubspec.lock (see web-build.log)"
+  [ $wrc = 0 ] || fail "web build (see web-build.log)"
   web_key > "$CACHE/web.key"
 fi
 
