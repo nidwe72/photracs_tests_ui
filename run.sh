@@ -205,6 +205,13 @@ url="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execut
 [ "$url" = "jdbc:sqlite:$TMP/photracs.db" ] || fail "backend uses DB '$url', expected the temp copy"
 
 # --- tests ------------------------------------------------------------------
+# The suite uses the framework's UI testkit (cyrodracs-testkit, a module of
+# ../cyrodracs since 0.3.0): ensure-framework.sh installs it with the
+# framework when the framework changed and writes this repo's private switch
+# .mvn/maven.config (the local install instead of the release in pom.xml).
+"$APP_PROJECT/tools/ensure-framework.sh" > "$RUN_DIR/testkit-install.log" 2>&1 \
+  && [ -f "$HERE/.mvn/maven.config" ] \
+  || fail "framework/testkit install or the private switch failed (see testkit-install.log)"
 rm -rf "$HERE/suite/target/surefire-reports"
 START=$(date +%s)
 MVN_ARGS=(-B test "-Dapp.url=$APP_URL" "-Dbackend.url=$BACKEND_URL" "-Dartifacts.dir=$RUN_DIR")

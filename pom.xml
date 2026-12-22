@@ -10,41 +10,41 @@
   <packaging>pom</packaging>
 
   <modules>
-    <!-- framework part: must not reference anything photracs-specific (testing.md T3) -->
-    <module>testkit</module>
-    <!-- photracs tests -->
+    <!-- the photracs tests; the testkit they use is the framework's
+         (cyrodracs/testkit, released with the framework since 0.3.0) -->
     <module>suite</module>
   </modules>
 
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <playwright.version>1.65.2</playwright.version>
-    <junit.version>5.12.2</junit.version>
-    <gson.version>2.13.1</gson.version>
+    <!-- The UI testkit of the released framework (JitPack builds it from the
+         tag vX.Y.Z of github.com/nidwe72/cyrodracs, module testkit, group
+         com.github.nidwe72.cyrodracs), the same version as photracs/pom.xml
+         and the web app's library tag (the release check compares the three).
+         It brings its own versions of Playwright, JUnit and Gson. For local
+         work the git-ignored .mvn/maven.config (the private switch, written
+         by ../photracs/tools/ensure-framework.sh, which run.sh calls) sets
+         group sciens and the version of ../cyrodracs/pom.xml: the testkit
+         installed from the framework's working copy. -->
+    <cyrodracs.groupId>com.github.nidwe72.cyrodracs</cyrodracs.groupId>
+    <cyrodracs.version>v0.3.0</cyrodracs.version>
   </properties>
+
+  <repositories>
+    <!-- the released framework's testkit -->
+    <repository>
+      <id>jitpack.io</id>
+      <url>https://jitpack.io</url>
+    </repository>
+  </repositories>
 
   <dependencyManagement>
     <dependencies>
       <dependency>
-        <groupId>cyrodracs</groupId>
+        <groupId>${cyrodracs.groupId}</groupId>
         <artifactId>cyrodracs-testkit</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.microsoft.playwright</groupId>
-        <artifactId>playwright</artifactId>
-        <version>${playwright.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.junit.jupiter</groupId>
-        <artifactId>junit-jupiter</artifactId>
-        <version>${junit.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.google.code.gson</groupId>
-        <artifactId>gson</artifactId>
-        <version>${gson.version}</version>
+        <version>${cyrodracs.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

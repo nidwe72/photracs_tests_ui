@@ -21,6 +21,16 @@ tests and stops everything. Failed tests leave `screenshot.png` and
 `trace.zip` under `artifacts/<run>/<test>/`; every run keeps its logs in
 `artifacts/<run>/`.
 
+The tests build on the framework's UI testkit (`cyrodracs.testkit`: JUnit
+extension, Flutter helpers, GraphQL client, the walk-through), the module
+`cyrodracs-testkit` of [cyrodracs](https://github.com/nidwe72/cyrodracs).
+`pom.xml` names the release `com.github.nidwe72.cyrodracs:cyrodracs-testkit:v0.3.0`
+from JitPack, the same framework version as `../photracs` and its web app.
+For local work `run.sh` calls `../photracs/tools/ensure-framework.sh`, which
+installs the testkit from `../cyrodracs` and writes the git-ignored private
+switch `.mvn/maven.config` (group `sciens`, the framework's working version);
+delete the file to build on the release.
+
 Needs: JDK 17+, Maven, Google Chrome, Python 3, the Flutter SDK
 (`../../flutter/bin/flutter` or `FLUTTER=...`).
 
@@ -28,7 +38,6 @@ Needs: JDK 17+, Maven, Google Chrome, Python 3, the Flutter SDK
 
 | Folder | What |
 |---|---|
-| `testkit/` | framework part (`cyrodracs.testkit`): JUnit extension, Flutter helpers, GraphQL client. Must not reference photracs; later moves to the framework. |
 | `suite/` | the photracs tests (`photracs.tests.ui`) |
 | `snapshot/` | test data: `photracs.db` (the only test database, also for the backend tests) + `snapshot.txt` (origin). Changes only through numbered migrations (`../photracs/tools/apply-migrations.sh`), never copied from the dev DB. |
 
@@ -41,4 +50,4 @@ or elements, never with sleeps. Rules: spec sections T6–T8.
 `WalkThroughTest` walks every list, form and form table generically
 (testing.md T10). When a screen changes on purpose, adjust its value
 hints (`HINTS`) or known gaps (`KNOWN_GAPS`, each with "until Wn" or a
-reason) there, not the testkit.
+reason) there, not the testkit (a framework change).

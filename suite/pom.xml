@@ -21,8 +21,10 @@
   </properties>
 
   <dependencies>
+    <!-- the framework's UI testkit (version in the parent pom); Playwright,
+         JUnit 5 and Gson come with it -->
     <dependency>
-      <groupId>cyrodracs</groupId>
+      <groupId>${cyrodracs.groupId}</groupId>
       <artifactId>cyrodracs-testkit</artifactId>
       <scope>test</scope>
     </dependency>

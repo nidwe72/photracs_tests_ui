@@ -1,3 +1,6 @@
 target/
 artifacts/
 .cache/
+# the private switch: the testkit installed from ../cyrodracs instead of the
+# release, written by ../photracs/tools/ensure-framework.sh; never committed
+.mvn/maven.config
