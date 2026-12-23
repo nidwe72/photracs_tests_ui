@@ -1,0 +1,41 @@
+# Shards of the photracs UI suite (impl-speed GS4), written by
+# run.sh --plan-shards 2 on 2026-12-23 23:43 from the
+# times of the last surefire reports (suite/target/surefire-reports*).
+# run.sh --shard k/n runs the classes of shard k; a class missing here
+# goes to the lightest shard. Inside a shard the classes keep their
+# @Order (junit-platform.properties). 'together A B' keeps classes in
+# one shard (order dependencies, testing.md T11); --plan-shards keeps
+# those lines. Lines: <class> <shard> <seconds>.
+shards 2
+AdminViewTest 1 3.8
+AppLoadsTest 1 3.9
+BooleanCellsTest 2 9.3
+CameraLifecycleTest 1 13.8
+CameraListTest 1 6.5
+CameraRoleFormTest 2 13.2
+CompaniesAndBrandsTest 2 19.5
+ConfigEditorEntityListTest 2 7.2
+ConstructionsTest 2 17.3
+DeleteRefusedTest 2 5.8
+EnumOptionsTest 2 9.8
+ExpressionEditorImportsTest 2 3.9
+FilterFocusAndColumnWidthTest 1 19.0
+FormsTest 2 9.5
+LensDatingTest 1 8.9
+LensFocalKindTest 2 89.6
+LensFormsTest 2 163.5
+LensLinesTest 1 15.3
+LensListTest 1 38.1
+LensSetupTest 2 21.9
+LensVersionsAndFactsTest 2 24.0
+MarketPricesTest 1 19.7
+ModelTextsAndRelationsTest 1 28.7
+MountsAndFormatsTest 2 53.0
+NavigationTest 1 9.5
+ParentChildTest 1 12.6
+ShutterScreensTest 2 132.1
+TestIdsTest 1 4.3
+ValidityRulesTest 1 28.3
+WalkThroughTest 1 467.9
+YearFieldsTest 2 67.0
+YearPickerTest 2 30.9
