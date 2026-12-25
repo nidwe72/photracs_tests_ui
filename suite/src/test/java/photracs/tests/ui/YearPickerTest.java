@@ -60,6 +60,22 @@ class YearPickerTest {
         return r.url().endsWith("/graphql") && body != null && body.contains("CheckDataForm");
     }
 
+    /**
+     * Records in the page, on its own clock, each pointer up and each sending of a check request
+     * (XMLHttpRequest or fetch), from now on (the hooks are installed once per page).
+     */
+    private static final String WATCH_TIMES = "() => { const t = window.__ypTimes = {ups: [], sends: []};"
+            + " if (window.__ypHooked) return; window.__ypHooked = true;"
+            + " window.addEventListener('pointerup', () => window.__ypTimes.ups.push(performance.now()), true);"
+            + " const text = b => typeof b === 'string' ? b"
+            + "   : (b instanceof ArrayBuffer || ArrayBuffer.isView(b)) ? new TextDecoder().decode(b) : '';"
+            + " const isCheck = b => text(b).includes('CheckDataForm');"
+            + " const send = XMLHttpRequest.prototype.send;"
+            + " XMLHttpRequest.prototype.send = function (b) { if (isCheck(b)) window.__ypTimes.sends.push(performance.now());"
+            + "   return send.apply(this, arguments); };"
+            + " const f = window.fetch; window.fetch = function (i, o) {"
+            + "   if (o && isCheck(o.body)) window.__ypTimes.sends.push(performance.now()); return f.apply(this, arguments); }; }";
+
     /** Longer than the 300 ms after which the picker reports its value for the check, with a margin. */
     private static final int NO_SECOND_CHECK_MS = 700;
 
@@ -71,27 +87,27 @@ class YearPickerTest {
         assertEquals("2011", year.value());
 
         List<String> checks = new CopyOnWriteArrayList<>();
-        List<Long> times = new CopyOnWriteArrayList<>();
         Consumer<Request> watch = r -> {
             if (collects(r)) {
-                times.add(System.currentTimeMillis());
                 checks.add(r.postData());
             }
         };
         page.onRequest(watch);
         try {
-            long[] clicked = new long[1];
+            // The delay is measured in the browser, last pointer up to the check request being sent: the
+            // test's own clock lags behind on a busy machine (BCP7: "after 191 ms" in a gate with two shards)
+            page.evaluate(WATCH_TIMES);
             // The check comes by itself, without leaving the field: awaited as a request
-            page.waitForRequest(YearPickerTest::collects, () -> {
-                year.stepYear(3);
-                clicked[0] = System.currentTimeMillis();
-            });
+            page.waitForRequest(YearPickerTest::collects, () -> year.stepYear(3));
             // A check per click would come within the picker's 300 ms of the first: a pause longer
             // than that shows there is no second one (the picker's timing rule, kept as a pause; TK6)
             page.waitForTimeout(NO_SECOND_CHECK_MS);
             assertEquals(1, checks.size(), "one check for three clicks, not one per click: " + checks);
             assertTrue(checks.get(0).contains("\"e2eYPYear\":2014"), checks.get(0));
-            long after = times.get(0) - clicked[0];
+            long after = Math.round(((Number) page.evaluate("() => { const t = window.__ypTimes;"
+                    + " if (!t.sends.length || !t.ups.length) return -1;"
+                    + " const up = t.ups.filter(u => u <= t.sends[0]).pop(); return t.sends[0] - up; }")).doubleValue());
+            assertTrue(after >= 0, "the page did not record the clicks and the check request (hooks of WATCH_TIMES)");
             assertTrue(after >= 250, "the check runs 300 ms after the last click, here after " + after + " ms");
             assertEquals("2014", year.value());
 
