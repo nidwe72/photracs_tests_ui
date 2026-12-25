@@ -35,7 +35,7 @@ keeps classes in one shard). Spec: `testing.md` T11.
 The tests build on the framework's UI testkit (`cyrodracs.testkit`: JUnit
 extension, Flutter helpers, GraphQL client, the walk-through), the module
 `cyrodracs-testkit` of [cyrodracs](https://github.com/nidwe72/cyrodracs).
-`pom.xml` names the release `com.github.nidwe72.cyrodracs:cyrodracs-testkit:v0.3.0`
+`pom.xml` names the release `com.github.nidwe72.cyrodracs:cyrodracs-testkit:v0.4.0`
 from JitPack, the same framework version as `../photracs` and its web app.
 For local work `run.sh` calls `../photracs/tools/ensure-framework.sh`, which
 installs the testkit from `../cyrodracs` and writes the git-ignored private
