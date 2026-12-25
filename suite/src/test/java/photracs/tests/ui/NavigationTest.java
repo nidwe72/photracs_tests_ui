@@ -10,9 +10,14 @@ import cyrodracs.testkit.GraphQl;
 import cyrodracs.testkit.TestIds;
 import cyrodracs.testkit.UiTest;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestWatcher;
 
 import java.util.Map;
 
@@ -42,6 +47,35 @@ class NavigationTest {
         list.filter("name", "Nikon F2S");
         form = list.edit(214, "e2eFields");
         form.field("e2eName").fill(CHANGED);
+    }
+
+    /**
+     * The tests build on each other (an open form with unsaved values, then the cameras list). A failed
+     * test can leave a dialog or another screen open, and every later test of the class would then time
+     * out too; after a failure the next test starts on a freshly loaded app and gets the state it builds
+     * on: the edited form for the first three tests, the cameras list for the fourth (TK6c).
+     */
+    private boolean reload;
+
+    @RegisterExtension
+    final TestWatcher afterFailure = new TestWatcher() {
+        @Override
+        public void testFailed(ExtensionContext context, Throwable cause) {
+            reload = true;
+        }
+    };
+
+    @BeforeEach
+    void reloadAfterFailure(Page page, TestInfo info) {
+        if (!reload) return;
+        reload = false;
+        int order = info.getTestMethod().map(m -> m.getAnnotation(Order.class)).map(Order::value).orElse(0);
+        if (order <= 3) {
+            openForm(page);
+        } else {
+            FlutterUi.open(page);
+            if (order == 4) EntityList.open(page, "cameras");
+        }
     }
 
     @Test

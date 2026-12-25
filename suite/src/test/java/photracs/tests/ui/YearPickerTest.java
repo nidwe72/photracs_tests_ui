@@ -8,9 +8,13 @@ import cyrodracs.testkit.Field;
 import cyrodracs.testkit.FlutterUi;
 import cyrodracs.testkit.UiTest;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestWatcher;
 
 import java.time.Year;
 import java.util.List;
@@ -42,6 +46,28 @@ class YearPickerTest {
 
     @BeforeAll
     void openApp(Page page) {
+        FlutterUi.open(page);
+    }
+
+    /**
+     * A failed test can leave its form or the "Unsaved changes" dialog open, and the later tests of the
+     * class would then time out too (BCP7 run 2: one failure, two timeouts after it); after a failure the
+     * next test starts on a freshly loaded app (TK6c).
+     */
+    private boolean reload;
+
+    @RegisterExtension
+    final TestWatcher afterFailure = new TestWatcher() {
+        @Override
+        public void testFailed(ExtensionContext context, Throwable cause) {
+            reload = true;
+        }
+    };
+
+    @BeforeEach
+    void reloadAfterFailure(Page page) {
+        if (!reload) return;
+        reload = false;
         FlutterUi.open(page);
     }
 
