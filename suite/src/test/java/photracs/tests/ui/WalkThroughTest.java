@@ -10,8 +10,12 @@ import cyrodracs.testkit.ScreenConfig.View;
 import cyrodracs.testkit.UiTest;
 import cyrodracs.testkit.WalkThrough;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestWatcher;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -122,6 +126,28 @@ class WalkThroughTest {
     void openApp(Page page) {
         FlutterUi.open(page);
         walk = new WalkThrough(page, CONFIG, new FieldValues(HINTS), new KnownGaps(KNOWN_GAPS));
+    }
+
+    /**
+     * A failed step can leave a form or the "Unsaved changes" dialog open, and every later test of the
+     * class would then fail too (BCP4: one failure, 16 timeouts after it); after a failure the next test
+     * starts on a freshly loaded app, as in the demo's walk-through (TK6).
+     */
+    private boolean reload;
+
+    @RegisterExtension
+    final TestWatcher afterFailure = new TestWatcher() {
+        @Override
+        public void testFailed(ExtensionContext context, Throwable cause) {
+            reload = true;
+        }
+    };
+
+    @BeforeEach
+    void reloadAfterFailure(Page page) {
+        if (!reload) return;
+        reload = false;
+        FlutterUi.open(page);
     }
 
     static List<View> lists() {

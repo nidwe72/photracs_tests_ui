@@ -60,6 +60,9 @@ class YearPickerTest {
         return r.url().endsWith("/graphql") && body != null && body.contains("CheckDataForm");
     }
 
+    /** Longer than the 300 ms after which the picker reports its value for the check, with a margin. */
+    private static final int NO_SECOND_CHECK_MS = 700;
+
     @Test
     @Order(1)
     void arrowsStepOneYearAndAreCheckedOnce300msAfterTheLastClick(Page page) {
@@ -77,15 +80,18 @@ class YearPickerTest {
         };
         page.onRequest(watch);
         try {
-            year.stepYear(3);
-            long clicked = System.currentTimeMillis();
-            // The check comes by itself, without leaving the field (polled with
-            // waits, which hand the request events to the listener)
-            for (int i = 0; i < 50 && checks.isEmpty(); i++) page.waitForTimeout(50);
-            page.waitForTimeout(700);
+            long[] clicked = new long[1];
+            // The check comes by itself, without leaving the field: awaited as a request
+            page.waitForRequest(YearPickerTest::collects, () -> {
+                year.stepYear(3);
+                clicked[0] = System.currentTimeMillis();
+            });
+            // A check per click would come within the picker's 300 ms of the first: a pause longer
+            // than that shows there is no second one (the picker's timing rule, kept as a pause; TK6)
+            page.waitForTimeout(NO_SECOND_CHECK_MS);
             assertEquals(1, checks.size(), "one check for three clicks, not one per click: " + checks);
             assertTrue(checks.get(0).contains("\"e2eYPYear\":2014"), checks.get(0));
-            long after = times.get(0) - clicked;
+            long after = times.get(0) - clicked[0];
             assertTrue(after >= 250, "the check runs 300 ms after the last click, here after " + after + " ms");
             assertEquals("2014", year.value());
 

@@ -53,7 +53,7 @@ class LensListTest {
         // and after scrolling to its last app list are joined
         List<String> views = new java.util.ArrayList<>(FlutterUi.idsMatching(page, "menu.", ""));
         FlutterUi.scrollMenuIntoWindow(FlutterUi.menuNode(page, "chinonCameras"));
-        page.waitForTimeout(300);
+        FlutterUi.nextFrames(page); // the frames that draw the scrolled menu (TK6)
         for (String id : FlutterUi.idsMatching(page, "menu.", "")) if (!views.contains(id)) views.add(id);
         FlutterUi.scrollMenuIntoWindow(FlutterUi.menuNode(page, "grpLenses"));
         assertEquals(List.of(

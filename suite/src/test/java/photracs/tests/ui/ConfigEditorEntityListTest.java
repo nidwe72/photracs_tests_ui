@@ -106,8 +106,7 @@ class ConfigEditorEntityListTest {
             }
             if (!added && round > 0) break;
             page.mouse().wheel(0, 200);
-            page.waitForTimeout(150);
-            FlutterUi.nextFrames(page);
+            FlutterUi.nextFrames(page); // Flutter draws the scrolled menu in its next frames (TK6)
         }
         return all;
     }
