@@ -19,3 +19,8 @@ the V names, so the snapshot did not change.
 scripts): the types DataFormEntityType, EntityProviderEntityType and
 EntityRendererEntityType have java_type java.lang.String (the enum is
 gone); no configuration row changed.
+2026-12-26 (T0 WB6): V0068 display tone type applied (69 scripts).
+2026-12-28 (T0R release 0.7.0): V0069 renderer types and position
+column, V0070 empty texts to NULL and V0071 renderer templates to trees
+applied (72 scripts): 27 renderers converted to trees (131 rows), 0
+refused; the templates stay until a later script removes them.
