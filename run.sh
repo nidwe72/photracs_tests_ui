@@ -396,6 +396,34 @@ fi
 # --- fresh DB copy + start --------------------------------------------------
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/photracs-ui.XXXXXX")"
 cp "$SNAPSHOT" "$TMP/photracs.db"
+# The release gap (coordination G4 A; renderables.md phase 1a-0): framework V
+# scripts of the working copy that the release photracs/pom.xml names does
+# not hold yet reach the snapshot only in the release phase, but the backend
+# built here from the working copies may need them (V0069 adds the column
+# position that every configuration read names). When every pending script of
+# the copy is such a script, they are applied to this copy only (backup into
+# $TMP); the snapshot is never written. Anything else pending stays as it is
+# (the gate's migrations lane and backend.log check report it).
+release_gap() {  # the V versions of the working copy that the release tag does not hold
+  local tag rel f b
+  tag="$(sed -n 's:.*<cyrodracs\.version>[[:space:]]*\([^<[:space:]]*\).*:\1:p' "$APP_PROJECT/pom.xml" 2>/dev/null | head -1)"
+  { [ -n "$tag" ] && [ "$tag" != - ]; } || return 0
+  rel="$(git -C "$FRAMEWORK" ls-tree --name-only "$tag:framework/src/main/resources/db/migrations" 2>/dev/null)" || return 0
+  for f in "$FRAMEWORK"/framework/src/main/resources/db/migrations/V*; do
+    b="$(basename "$f")"
+    echo "$rel" | grep -qxF "$b" || printf '%s\n' "${b%%__*}"
+  done
+}
+pending="$("$APP_PROJECT/tools/apply-migrations.sh" "$TMP/photracs.db" --check 2>&1 | grep -oE '^pending +[^ ]*/[VA][0-9]{4}__' | grep -oE '[VA][0-9]{4}')"
+if [ -n "$pending" ]; then
+  gap="$(release_gap)"; only_gap=1
+  for v in $pending; do echo "$gap" | grep -qxF "$v" || only_gap=0; done
+  if [ $only_gap = 1 ]; then
+    BACKUPS="$TMP" "$APP_PROJECT/tools/apply-migrations.sh" "$TMP/photracs.db" > "$RUN_DIR/release-gap.log" 2>&1 \
+      || fail "applying the release gap $(echo $pending) to the DB copy failed (see release-gap.log)"
+    echo "DB copy: applied the release gap $(echo $pending) (newer than the framework release photracs names, G4 A)"
+  fi
+fi
 # test configuration (testing.md T6): only in this copy, never in the dev DB
 [ -f "$TEST_CONFIG" ] || fail "no snapshot/test-config.sql"
 check="$(sqlite3 -bail -separator ' ' "$TMP/photracs.db" < "$TEST_CONFIG" 2>&1)" \
