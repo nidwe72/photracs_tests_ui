@@ -248,6 +248,11 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type) VALUES
 (100381, 'CAMERA', 'CAMERA', 100380, 'EntityRendererEntityType'),
 (100382, '{{name}}', NULL, 100380, 'EntityRendererTemplate'),
 (100383, 'name', NULL, 100380, 'EntityRendererSearchField'),
+-- Its tree, as V0071 writes it for the template {{name}} (renderables.md
+-- RN11): one Field reading name. The snapshot holds V0071 since release
+-- 0.7.0, so test rows carry their trees themselves.
+(100384, 'name', NULL, 100380, 'Field'),
+(100385, 'name', NULL, 100384, 'FieldPath'),
 -- Enum options (FC2, dataForms.md): a RADIO_GROUP bound to the enum
 -- CameraLens.mountCertainty gets the enum's constants as its options (the
 -- SELECT e2eSegment above does the same for Camera's market segment). A
