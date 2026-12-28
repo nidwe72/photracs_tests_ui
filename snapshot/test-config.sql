@@ -513,6 +513,11 @@ FROM test_config_rows r
 JOIN app_config_type t ON t.code = r.type
 ORDER BY r.id;
 
+-- Positions of e2eCameraCaption's list members, as V0069 and V0071 write
+-- them (metamodel.md MM4): the search field 1, its tree piece 2.
+UPDATE app_config_object SET position = 1 WHERE id = 100383;
+UPDATE app_config_object SET position = 2 WHERE id = 100384;
+
 -- Check: prints "test-config rows <expected> <inserted>". Callers fail
 -- when the two numbers differ (a type code that does not exist).
 SELECT 'test-config rows',
