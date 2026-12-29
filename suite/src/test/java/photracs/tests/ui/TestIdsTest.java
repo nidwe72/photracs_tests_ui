@@ -2,6 +2,7 @@ package photracs.tests.ui;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.microsoft.playwright.Page;
 import cyrodracs.testkit.EntityForm;
 import cyrodracs.testkit.EntityList;
@@ -44,13 +45,28 @@ class TestIdsTest {
         assertTrue(missing.isEmpty(), "missing test IDs: " + missing);
     }
 
+    /**
+     * The Inputs and Tables of the form, in order, read from its tree ({@code dataForms.tree}; the flat
+     * list {@code dataForms.elements} is gone since framework 0.9.0, renderables.md RN15.9).
+     */
     private static List<String> formElements(String form) {
-        for (JsonElement f : GraphQl.query("{ appConfig { dataForms { code elements { code } } } }", Map.of())
+        for (JsonElement f : GraphQl.query("{ appConfig { dataForms { code tree } } }", Map.of())
                 .getAsJsonObject("appConfig").getAsJsonArray("dataForms")) {
             JsonObject o = f.getAsJsonObject();
             if (o.get("code").getAsString().equals(form)) {
+                JsonElement raw = o.get("tree");
+                JsonObject tree = raw.isJsonPrimitive() ? JsonParser.parseString(raw.getAsString()).getAsJsonObject()
+                        : raw.getAsJsonObject();
                 List<String> codes = new ArrayList<>();
-                o.getAsJsonArray("elements").forEach(e -> codes.add(e.getAsJsonObject().get("code").getAsString()));
+                JsonObject content = tree.getAsJsonObject("content");
+                if (content != null && content.has("children")) {
+                    for (JsonElement c : content.getAsJsonArray("children")) {
+                        String kind = c.getAsJsonObject().get("kind").getAsString();
+                        if (kind.equals("DataFormElement") || kind.equals("Table")) {
+                            codes.add(c.getAsJsonObject().get("code").getAsString());
+                        }
+                    }
+                }
                 return codes;
             }
         }
