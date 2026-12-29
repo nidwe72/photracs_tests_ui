@@ -34,3 +34,9 @@ rows); 48 forms got their FormContent slot, 307 elements moved into it,
 deleted (3720 -> 3732 configuration rows). test-config.sql rewritten in
 the tree shape from the script's run on the flat snapshot plus the flat
 file (10 slots, 7 Tables; equal row for row).
+2026-12-29 (T0R 1b-6, renderables.md RN15.16): V0074 the configuration
+editor's session tables (session, session copy, undo steps and their rows;
+empty, and to stay empty in the snapshot: photracs' guard
+SnapshotHoldsNoEditSessionsTest) applied (75 scripts), ahead of the dev DB,
+which gets it at release 0.8.0. Backup before:
+cyrodracs_db/backups/photracs_20261229_203011_pre_V0074.db (not in git).
