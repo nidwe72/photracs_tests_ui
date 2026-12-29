@@ -24,3 +24,13 @@ gone); no configuration row changed.
 column, V0070 empty texts to NULL and V0071 renderer templates to trees
 applied (72 scripts): 27 renderers converted to trees (131 rows), 0
 refused; the templates stay until a later script removes them.
+2026-12-29 (T0R 3-5, renderables.md RN15.6): V0072 renderer and form type
+rows and V0073 forms to trees applied (74 scripts), ahead of the dev DB,
+which gets them at release 0.8.0. Backup before:
+cyrodracs_db/backups/photracs_20261229_035050_pre_V0072.db (not in git).
+120 type rows added, 7 moved, ReloadOnChange deleted (106 -> 225 type
+rows); 48 forms got their FormContent slot, 307 elements moved into it,
+36 GRID elements became Tables, 68 rows retyped, 36 GRID type rows
+deleted (3720 -> 3732 configuration rows). test-config.sql rewritten in
+the tree shape from the script's run on the flat snapshot plus the flat
+file (10 slots, 7 Tables; equal row for row).
