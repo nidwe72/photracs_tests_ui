@@ -254,10 +254,9 @@ INSERT INTO test_config_rows (id, code, enum_value, parent, type, position) VALU
 (100374, 'true', NULL, 100370, 'Editable', NULL),
 (100380, 'e2eCameraCaption', NULL, -1, 'EntityRenderer', NULL),
 (100381, 'CAMERA', 'CAMERA', 100380, 'EntityRendererEntityType', NULL),
-(100382, '{{name}}', NULL, 100380, 'EntityRendererTemplate', NULL),
 (100383, 'name', NULL, 100380, 'EntityRendererSearchField', 1),
--- Its tree, as V0071 writes it for the template {{name}} (renderables.md
--- RN11): one Field reading name. The snapshot holds V0071 since release
+-- Its tree, as V0071 wrote it for the template {{name}} (renderables.md
+-- RN11; the template row went with phase 1b-9, V0082): one Field reading name. The snapshot holds V0071 since release
 -- 0.7.0, so test rows carry their trees themselves. The list members are
 -- numbered as V0069 and V0071 write them (metamodel.md MM4): the search
 -- field 1, the tree piece 2.
